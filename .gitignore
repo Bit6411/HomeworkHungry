@@ -1,0 +1,4 @@
+# Ignore the virtual environment folder
+.venv/
+# Ignore __pycache__ folder (contains compiled Python bytecode, platform dependent)
+__pycache__/
