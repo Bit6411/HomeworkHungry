@@ -1,0 +1,432 @@
+[
+  {
+    "email": "john.doe@example.com",
+    "description": "Standard email with dot in local part",
+    "type": "valid"
+  },
+  {
+    "email": "faculty.member@university.edu",
+    "description": "Academic email using .edu TLD",
+    "type": "valid"
+  },
+  {
+    "email": "student-services@college.edu",
+    "description": "Educational department email with hyphen",
+    "type": "valid"
+  },
+  {
+    "email": "info@science-research.org",
+    "description": "Organizational email under .org",
+    "type": "valid"
+  },
+  {
+    "email": "community.outreach@localnonprofit.org",
+    "description": "Nonprofit organization address",
+    "type": "valid"
+  },
+  {
+    "email": "support@tech-company.io",
+    "description": "Corporate email using .io domain",
+    "type": "valid"
+  },
+  {
+    "email": "user.name@sub.department.university.edu",
+    "description": "Multiple subdomains under .edu",
+    "type": "valid"
+  },
+  {
+    "email": "regional.office@global.co.uk",
+    "description": "Email using multi level UK domain",
+    "type": "valid"
+  },
+  {
+    "email": "first_last@project.dev",
+    "description": "Developer related domain",
+    "type": "valid"
+  },
+  {
+    "email": "analytics-team@enterprise.tech",
+    "description": "Email using .tech TLD",
+    "type": "valid"
+  },
+  {
+    "email": "member+updates@community.org",
+    "description": "Plus aliasing used for filters",
+    "type": "valid"
+  },
+  {
+    "email": "user1234567890@example.net",
+    "description": "Numeric heavy but valid email",
+    "type": "valid"
+  },
+  {
+    "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+    "description": "Long local part with 50 characters",
+    "type": "valid"
+  },
+  {
+    "email": "user@sub.sub2.sub3.example.org",
+    "description": "Deeply nested subdomains",
+    "type": "valid"
+  },
+  {
+    "email": "xn--exmple-cua@xn--d1acufc.xn--p1ai",
+    "description": "Punycode encoded IDN domain",
+    "type": "valid"
+  },
+  {
+    "email": "user@domain.123",
+    "description": "Numeric only TLD, RFC compliant",
+    "type": "valid"
+  },
+  {
+    "email": "user@domain.toolongtldddddd",
+    "description": "Excessively long TLD, still RFC compliant",
+    "type": "valid"
+  },
+  {
+    "email": "very.common@example.com",
+    "description": "Common valid email",
+    "type": "valid"
+  },
+  {
+    "email": "disposable.style.email.with+symbol@example.com",
+    "description": "Plus sign in local part",
+    "type": "valid"
+  },
+  {
+    "email": "other.email-with-hyphen@example.com",
+    "description": "Hyphen in local part",
+    "type": "valid"
+  },
+  {
+    "email": "fully-qualified-domain@example.com",
+    "description": "Full domain example",
+    "type": "valid"
+  },
+  {
+    "email": "user.name+tag+sorting@example.com",
+    "description": "Multiple plus signs and dot in local part",
+    "type": "valid"
+  },
+  {
+    "email": "x@example.com",
+    "description": "Single character local part",
+    "type": "valid"
+  },
+  {
+    "email": "example-indeed@strange-example.com",
+    "description": "Hyphen in domain and local part",
+    "type": "valid"
+  },
+  {
+    "email": "just+plus@example.com",
+    "description": "Single plus sign in local part",
+    "type": "valid"
+  },
+  {
+    "email": "user@sub.domain.example.com",
+    "description": "Nested subdomains",
+    "type": "valid"
+  },
+  {
+    "email": "xn--n3h@example.com",
+    "description": "Punycode local part",
+    "type": "valid"
+  },
+  {
+    "email": "user@xn--example-dk9c.com",
+    "description": "Punycode domain",
+    "type": "valid"
+  },
+  {
+    "email": "underscores_in_local@domain.com",
+    "description": "Underscore in local part allowed",
+    "type": "valid"
+  },
+  {
+    "email": "",
+    "description": "Empty string",
+    "type": "invalid"
+  },
+  {
+    "email": " ",
+    "description": "Whitespace only",
+    "type": "invalid"
+  },
+  {
+    "email": "@",
+    "description": "Missing local part and domain",
+    "type": "invalid"
+  },
+  {
+    "email": "@example.com",
+    "description": "Missing local part",
+    "type": "invalid"
+  },
+  {
+    "email": "user@",
+    "description": "Missing domain",
+    "type": "invalid"
+  },
+  {
+    "email": ".@domain.com",
+    "description": "Local part begins with dot",
+    "type": "invalid"
+  },
+  {
+    "email": "user..name@example.com",
+    "description": "Double dots in local part",
+    "type": "invalid"
+  },
+  {
+    "email": "user.@example.com",
+    "description": "Local part ends with dot",
+    "type": "invalid"
+  },
+  {
+    "email": "user@example",
+    "description": "Missing TLD",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain..com",
+    "description": "Double dots in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user@exam_ple.com",
+    "description": "Underscore not allowed in domains",
+    "type": "invalid"
+  },
+  {
+    "email": "user@-domain.com",
+    "description": "Domain begins with hyphen",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain-.com",
+    "description": "Domain ends with hyphen",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain.c",
+    "description": "One letter TLD not acceptable",
+    "type": "invalid"
+  },
+  {
+    "email": "user@localhost",
+    "description": "Missing public TLD",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain..co.uk",
+    "description": "Double dots in layered domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user example@domain.com",
+    "description": "Space in local part",
+    "type": "invalid"
+  },
+  {
+    "email": "user@exa mple.com",
+    "description": "Space in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "thislocalpartiswaytoolongtobeacceptedbyanyreasonableemailvalidatorbecauseitexceedstheRFClimitwhichis64characters@domain.com",
+    "description": "Local part exceeds 64 characters",
+    "type": "invalid"
+  },
+  {
+    "email": "user@thisdomainnameiswaytoolongandbreaksthemaximumallowed254charactersbecauseitisabsurdlyandunnecessarilylonglonglonglonglonglonglonglonglonglong.com",
+    "description": "Domain exceeds maximum length",
+    "type": "invalid"
+  },
+  {
+    "email": "用户@例子.广告",
+    "description": "Unicode local parts and TLD not allowed in typical forms",
+    "type": "invalid"
+  },
+  {
+    "email": "user@💻.com",
+    "description": "Emoji in domain not supported",
+    "type": "invalid"
+  },
+  {
+    "email": "us\"er@example.com",
+    "description": "Unescaped quote in local part",
+    "type": "invalid"
+  },
+  {
+    "email": "a\"b(c)d,e:f;g<h>i[j\\k]l@example.com",
+    "description": "RFC legal but unusable in real login forms",
+    "type": "invalid"
+  },
+  {
+    "email": "\"very.unusual.local.part\"@example.com",
+    "description": "Quoted local part unrealistic for login",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain.-com",
+    "description": "Misplaced hyphen in domain segment",
+    "type": "invalid"
+  },
+  {
+    "email": ".user@domain.com",
+    "description": "Local part starts with dot",
+    "type": "invalid"
+  },
+  {
+    "email": "user...name@domain.com",
+    "description": "Triple dots in local part",
+    "type": "invalid"
+  },
+  {
+    "email": ".user@.domain.com",
+    "description": "Dots at start of local and domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user@.domain.com",
+    "description": "Domain starts with dot",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain_.com",
+    "description": "Underscore in domain segment",
+    "type": "invalid"
+  },
+  {
+    "email": "user@sub_domain.com",
+    "description": "Underscore in subdomain",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain,com",
+    "description": "Comma in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain com",
+    "description": "Space in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user name@domain.com",
+    "description": "Space in local part",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain!com",
+    "description": "Exclamation mark in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain#.com",
+    "description": "Hash in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user@domain/com",
+    "description": "Slash in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "user@.com",
+    "description": "Domain only with dot",
+    "type": "invalid"
+  },
+  {
+    "email": "user@com",
+    "description": "Domain without TLD",
+    "type": "invalid"
+  },
+  {
+    "email": "user@[127.0.0.1]",
+    "description": "IP address in brackets",
+    "type": "invalid"
+  },
+  {
+    "email": "user@[IPv6:2001:db8::1]",
+    "description": "IPv6 literal in domain",
+    "type": "invalid"
+  },
+  {
+    "email": "\"john\\\"doe\"@example.org",
+    "description": "Escaped quote in local part",
+    "type": "invalid"
+  },
+  {
+    "email": "\" \"@example.org",
+    "description": "Quoted space in local part",
+    "type": "invalid"
+  },
+  {
+    "email": "\"john.doe\"@example..org",
+    "description": "Double dot in domain with quoted local part",
+    "type": "invalid"
+  },
+  {
+    "email": "much.\"more\\\\ unusual\"@example.com",
+    "description": "Complex escaped characters",
+    "type": "invalid"
+  },
+  {
+    "email": "very.unusual.\"@\".unusual.com@example.com",
+    "description": "Extremely unusual quoted local part",
+    "type": "invalid"
+  },
+  {
+    "email": "Üser@exämple.com",
+    "description": "Unicode characters in local part or domain",
+    "type": "invalid"
+  },
+  {
+    "email": "用户@例子.广告",
+    "description": "Unicode local and domain",
+    "type": "invalid"
+  },
+  {
+    "email": "пример@пример.рф",
+    "description": "Cyrillic domain and local part",
+    "type": "invalid"
+  },
+  {
+    "email": "δοκιμή@παράδειγμα.δοκιμή",
+    "description": "Greek local and domain",
+    "type": "invalid"
+  },
+  {
+    "email": "あいうえお@例え.テスト",
+    "description": "Japanese local and domain",
+    "type": "invalid"
+  },
+  {
+    "email": "longlocalpartaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+    "description": "Local part exceeds 64 characters",
+    "type": "invalid"
+  },
+  {
+    "email": "local@verylongdomainnameeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.com",
+    "description": "Domain exceeds length limit",
+    "type": "invalid"
+  },
+  {
+    "email": "endswithdot.@example.com",
+    "description": "Local part ends with dot",
+    "type": "invalid"
+  },
+  {
+    "email": ".startwithdot@example.com",
+    "description": "Local part starts with dot",
+    "type": "invalid"
+  },
+  {
+    "email": "\"quoted local\"@example.com",
+    "description": "Quoted local part",
+    "type": "invalid"
+  }
+]

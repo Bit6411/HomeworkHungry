@@ -7,6 +7,7 @@
         <link href="/static/img/favicon.ico" rel="icon">
         <link href="/static/css/styles.css" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap" rel="stylesheet">
+        <script src="/static/js/login.js" defer></script>
     </head>
     <body>
         <div class="page-container">
@@ -18,7 +19,7 @@
                     </div>
                 </a>
             </div>
-            <form id="login-form">
+            <form id="login-form" novalidate>
                 <div class="content-container">
                     <div class="login-container">
                         <b style="margin-bottom: 5px; font-size: 30px;">Login</b>
@@ -26,6 +27,9 @@
                         <input style="display: block;" id="password" type="password" name="password" placeholder="Password" autocomplete="current-password">
                         <hr style="margin-top: 10px;">
                         <button id="login-submit-button" type="submit">Login</button>
+                        <div class="login-error-container">
+                            <ul class="login-error-list"></ul>
+                        </div>
                     </div>
                 </div>
             </form>

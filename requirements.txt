@@ -1,3 +1,5 @@
-fastapi
-uvicorn
-jinja2
+fastapi[standard]
+uvicorn[standard]
+selenium
+pandas
+openpyxl
