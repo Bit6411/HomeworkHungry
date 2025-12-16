@@ -25,7 +25,34 @@ loginForm.addEventListener("submit", async function(event) {
     // If email string satisfies regex string, and password is not blank
     if (emailValidationRegex.test(email.value) && password.value.length !== 0) {
         // Send POST request to /login with email and password to authenticate the user
-        // Will be completed once I create the POST /login endpoint
+        const form = event.target;
+        const formData = new FormData(form);
+
+        try {
+            const response = await fetch("/login", {
+                "method": "POST",
+                "body": formData
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                window.location.href = "/home"
+            } else {
+                loginErrorList.innerHTML += `<li>${result.detail}</li>`;
+                email.style.borderStyle = "solid";
+                email.style.borderColor = "red";
+                password.style.borderStyle = "solid";
+                password.style.borderColor = "red";
+                // Make the login error box and list visible
+                loginErrorContainer.style.display = "block";
+                loginErrorList.style.display = "block"; 
+            }
+
+        } catch (error) {
+            console.error("Form submission failed")
+        }
+
     } else {
         if (!(emailValidationRegex.test(email.value))) {
             loginErrorList.innerHTML += "<li>Your email is not formatted properly</li>";

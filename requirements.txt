@@ -1,5 +1,10 @@
 fastapi[standard]
 uvicorn[standard]
+bcrypt
+pyjwt
+pymysql
+cryptography
+sqlalchemy
 selenium
 pandas
 openpyxl
