@@ -1,0 +1,27 @@
+.login-button, .register-button {
+    height: 50px;
+    width: 150px;
+    font-size: large;
+    opacity: 0.9;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    transition: height 0.3s, width 0.3s, font-size 0.3s, opacity, 0.3s;
+}
+
+.login-button {
+    color: white;
+    background-color: rgb(33, 95, 154);
+}
+
+.register-button {
+    color: white;
+    background-color: darkgreen;
+}
+
+.login-button:hover, .register-button:hover {
+    height: 60px;
+    width: 160px;
+    font-size: larger;
+    opacity: 1;
+}
