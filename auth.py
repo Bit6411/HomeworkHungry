@@ -6,8 +6,7 @@ from datetime import datetime, timezone, timedelta
 # Key used to encode/decode JWT tokens, generated with "openssl rand -hex 32" on Linux
 SECRET_KEY = "0e331d402588986c23d8757276a3d6e57ae73c61fca673b66249a08985d2eac7"
 ALGORITHM = "HS256"
-# changed from 30 for testing expiry 08:14 10/12/2025
-ACCESS_TOKEN_EXPIRE_MINUTES = 1
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 def hash_password(password: str) -> str:
     # A salt allows for two exact passwords to have different hashes
@@ -41,13 +40,6 @@ def verify_access_token(token: str) -> dict:
         return payload
     # If token is invalid, raise 401 status code
     except jwt.PyJWTError:
-        # 08:08 10/12/2025
-
-        # raise HTTPException(
-        #     status_code=status.HTTP_401_UNAUTHORIZED,
-        #     detail="Could not validate credentials"
-        # )
-
         return False
 
 # Only run this code if auth.py is executed directly, not imported as module

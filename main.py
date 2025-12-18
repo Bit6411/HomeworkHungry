@@ -33,8 +33,21 @@ def index(request: Request):
     return templates.TemplateResponse(name="index.html", request=request)
 
 @app.get("/login")
-def render_login(request: Request):
-    return templates.TemplateResponse(name="login.html", request=request)
+def render_login(request: Request, access_token: str | None = Cookie(None)):
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+    
+    # If user is logged in:
+    if payload:
+        return RedirectResponse("/home", status_code=302)
+    
+    # If user is not logged in
+    response = templates.TemplateResponse(name="login.html", request=request)
+    # Set no-cache headers to prevent caching of the login page
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, proxy-revalidate"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 @app.post("/login")
 async def login(
@@ -49,8 +62,9 @@ async def login(
     if not user or not verify_password(password, user.password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Your credentials are invalid",
-            headers = {"WWW-Authenticate": "Bearer"}
+            detail="Your credentials are invalid"
+            # Removed the following since JWT is stored in cookie, not header
+            # headers = {"WWW-Authenticate": "Bearer"}
         )
 
     # If user has not been approved by website administrator
@@ -87,6 +101,7 @@ async def login(
 def authenticated_home_page(db: Session = Depends(get_db), access_token: str | None = Cookie(None)):
     # Check if JWT token is valid. If valid, return the decoded JWT dictionary
     payload = verify_access_token(access_token)
+    
     # If user is logged in:
     if payload:
         user_id = payload.get("sub")
@@ -96,6 +111,7 @@ def authenticated_home_page(db: Session = Depends(get_db), access_token: str | N
             "message": f"Welcome, {user.email}",
             "role": get_role_name(db, user.role_id)
         }
+    
     # If user is not logged in or token has expired or token is invalid, redirect to /login
     return RedirectResponse("/login", status_code=302)
 
