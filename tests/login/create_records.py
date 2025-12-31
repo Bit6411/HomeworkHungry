@@ -11,6 +11,12 @@ from auth import hash_password
 
 db = SessionLocal()
 
+# Drop all tables first so no duplicate records are created
+Base.metadata.drop_all(bind=engine)
+
+# Create all database tables defined in "models.py", if not created already
+Base.metadata.create_all(bind=engine)
+
 roles = [
     Role(role="website_administrator"),
     Role(role="school_administrator"),
@@ -45,6 +51,12 @@ schools = [
         school_street="School 2 Street",
         school_town="Southampton",
         school_post_code="SO14 3ZH"
+    ),
+    School(
+        school_name="Springfield High School",
+        school_street="123 Elm Street",
+        school_town="Springfield",
+        school_post_code="SP4 5AB"
     )
 ]
 
@@ -154,6 +166,16 @@ users = [
         # active=None : Pending approval from website_administrator
         active=None
     ),
+    User(
+        role_id=role_name_to_id["school_administrator"],
+        school_id=4,
+        email="michael.jordan@school4.org",
+        # Plain password: michaelpassword
+        password=hash_password("michaelpassword"),
+        first_name="Michael",
+        last_name="Jordan",
+        active=None
+    )
 ]
 
 db.add_all(users)

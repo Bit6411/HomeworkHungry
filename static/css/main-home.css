@@ -1,0 +1,51 @@
+body {
+    padding-top: 100px; /* stop page content from being covered by the header */
+}
+
+.header-container {
+    display: flex;
+    position: fixed; /* keep header stuck to top of page even when scrolling */
+    top: 0px; /* keep header at very top without a gap */
+    align-items: center;
+    justify-content: space-between; 
+    flex-wrap: wrap; /* moves elements onto new line when not enough space for flex */
+    padding-left: 10px;
+    padding-right: 10px;
+    background-color: #f2f2f2;
+    width: 100%;
+    box-sizing: border-box; /* include padding and border in width */
+}
+
+.header-title, .header-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.first-name, .user-icon {
+    display: flex;
+    font-size: 20px;
+    align-items: center;
+}
+
+.logout-button {
+    height: 30px;
+    width: 100px;
+    font-size: large;
+    opacity: 0.9;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    transition: height 0.3s, width 0.3s, font-size 0.3s, opacity, 0.3s;
+    background-color: #d9534f;
+    color: white;
+}
+
+.logout-button:hover {
+    background-color: #ff0800;
+    text-decoration: underline;
+}
+
+.profile-emoji-button {
+    text-decoration: none;
+}

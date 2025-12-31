@@ -1,3 +1,7 @@
+body {
+    margin: 0px; /* make header cover entire width */
+}
+
 button:focus {
     outline: none;
 }
@@ -18,7 +22,8 @@ button:focus {
 
 .bubble-text {
     font-family: 'Baloo 2', cursive;
-    font-size: clamp(24px, 8vw, 60px);
+    /* font-size: clamp(24px, 8vw, 60px); */
+    font-size: clamp(24px, 8vw, 40px);
     text-shadow: 
         2px 2px 0 #000,
         -2px 2px 0 #000,

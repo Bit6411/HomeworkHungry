@@ -1,0 +1,65 @@
+.pending-school-admin-header, .no-pending-school-admin-header {
+    text-align: center; 
+    font-size: clamp(10px, 5vw, 30px); 
+    text-decoration: underline;
+}
+
+.no-pending-school-admin-header {
+    color: red;
+}
+
+table {
+    text-align: center;
+    border-collapse: collapse; /* adjacent cell borders merged into a single border */
+    border: 2px solid black;
+    /* following two lines centre table horizontally */
+    margin-left: auto;
+    margin-right: auto;
+}
+
+tr, th, td {
+    border: 2px solid black;
+    padding: 8px;
+}
+
+.approve-cell {
+    display: flex; /* ensures buttons do not stack vertically */
+    justify-content: center;
+    gap: 8px;
+    padding: 2px;
+    border: none; /* prevents extra thick border on approve column */
+}
+
+.approve-button, .reject-button {
+    width: 28px;
+    height: 28px;
+    font-size: 18px;
+    font-weight: bold;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.approve-button {
+    background-color: #28a745;
+}
+
+.reject-button {
+    background-color: #dc3545;
+}
+
+.approve-button:not(:disabled):hover {
+    background-color: #218838;
+}
+
+.reject-button:not(:disabled):hover {
+    background-color: #c82333;
+}
+
+.approve-button:disabled, .reject-button:disabled {
+    display: none;
+}

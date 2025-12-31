@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Home - HomeworkHungry</title>
+        <link href="/static/img/favicon.ico" rel="icon">
+        <link href="/static/css/main.css" rel="stylesheet">
+        <link href="/static/css/main-home.css" rel="stylesheet">
+        <link href="/static/css/website-admin-home.css" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap" rel="stylesheet">
+        <script src="/static/js/website-admin.js" defer></script>
+    </head>
+    <body>
+        <div class="header-container">
+            <div class="header-title">
+                <img src="/static/img/HomeworkHungry.png" alt="Website logo" draggable="false" style="height: 50px; margin-right: 10px;">
+                <h1 class="bubble-text">HomeworkHungry</h1>
+            </div>
+            <div class="header-user">
+                <a class="profile-emoji-button" href="/profile"><span class="user-icon">👤</span></a>
+                <span class="first-name">{{ first_name }}</span>
+                <form method="POST" action="/logout">
+                    <button type="submit" class="logout-button">Log out</button>
+                </form>
+            </div>
+        </div>
+        {% if pending_school_admins %}
+        <h1 class="pending-school-admin-header">Pending school administrator accounts</h1>
+        <table>
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>School Name</th>
+                    <th>School Street</th>
+                    <th>School Town</th>
+                    <th>School Postcode</th>
+                    <th>Approve</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pending_school_admin in pending_school_admins %}
+                <tr>
+                    <td>{{ pending_school_admin["email"] }}</td>
+                    <td>{{ pending_school_admin["first_name"] }}</td>
+                    <td>{{ pending_school_admin["last_name"] }}</td>
+                    <td>{{ pending_school_admin["school_name"] }}</td>
+                    <td>{{ pending_school_admin["school_street"] }}</td>
+                    <td>{{ pending_school_admin["school_town"] }}</td>
+                    <td>{{ pending_school_admin["school_post_code"] }}</td>
+                    <td class="approve-cell">
+                        <button type="button" class="approve-button" data-user-id="{{ pending_school_admin['user_id'] }}" aria-label="Approve">✓</button>
+                        <button type="button" class="reject-button" data-user-id="{{ pending_school_admin['user_id'] }}" aria-label="Reject">✕</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <h1 class="no-pending-school-admin-header">No pending school administrator accounts</h1>
+        {% endif %}
+    </body>
+</html>
