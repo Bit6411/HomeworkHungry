@@ -1,4 +1,8 @@
 # Ignore the virtual environment folder
 .venv/
+
 # Ignore __pycache__ folder (contains compiled Python bytecode, platform dependent)
 __pycache__/
+
+# Do not commit ".env", but commit ".env.example" (stores secrets)
+.env

@@ -9,3 +9,4 @@ selenium
 pandas
 openpyxl
 requests
+python-dotenv

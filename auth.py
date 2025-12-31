@@ -1,10 +1,16 @@
+import os
+
 import bcrypt
 import jwt
 from fastapi import HTTPException, status, Form, Depends
 from datetime import datetime, timezone, timedelta
+from dotenv import load_dotenv
+
+# Load environment variables from ".env"
+load_dotenv()
 
 # Key used to encode/decode JWT tokens, generated with "openssl rand -hex 32" on Linux
-SECRET_KEY = "0e331d402588986c23d8757276a3d6e57ae73c61fca673b66249a08985d2eac7"
+SECRET_KEY = os.environ["SECRET_KEY"]
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
