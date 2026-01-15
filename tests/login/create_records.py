@@ -1,15 +1,21 @@
 """
 Run using "python -m tests.login.create_records" in HomeworkHungry root directory
 
-Create sample records in users, roles, and schools tables
+BEFORE: Create sample records in users, roles, and schools tables
 for testing login system
+
+NOW: Create sample records for ALL tables (eventually)
 """
 
-from models import Role, User, School
+from faker import Faker
+
+from models import Role, User, School, Class, ClassStudent, ClassTeacher
 from database import Base, engine, SessionLocal
 from auth import hash_password
 
 db = SessionLocal()
+
+fake = Faker()
 
 # Drop all tables first so no duplicate records are created
 Base.metadata.drop_all(bind=engine)
@@ -181,4 +187,154 @@ users = [
 db.add_all(users)
 db.commit()
 
+# Example classes I made up for school_id 1
+classes = [
+    Class(
+        class_name="Computer Science",
+        class_code="13A/Cs",
+        school_id=1,
+        created_by_id=2,
+        is_home_school_class=False,
+        invite_code=None
+    ),
+    Class(
+        class_name="Maths",
+        class_code="13A/Ma",
+        school_id=1,
+        created_by_id=2,
+        is_home_school_class=False,
+        invite_code=None
+    ),
+    Class(
+        class_name="Chemistry",
+        class_code="13A/Ch",
+        school_id=1,
+        created_by_id=2,
+        is_home_school_class=False,
+        invite_code=None
+    )
+]
+
+db.add_all(classes)
+db.commit()
+
+state_school_students = []
+# Store user:password combinations for state-school students
+state_school_students_credentials = [] # ["user1:pass1", "user2:pass2"]
+
+# Generate 40 student records with a school_id of 1
+for _ in range(40):
+    first_name = fake.first_name()
+    last_name = fake.last_name()
+    email = f"{first_name.lower()}.{last_name.lower()}@school1.org"
+    password_plain = fake.password(length=10)
+    password_hashed = hash_password(password_plain)
+    
+    state_school_students_credentials.append(f"{email}:{password_plain}")
+
+    state_school_student = User(
+        # role_id=4 is state-school student
+        role_id=4,
+        school_id=1,
+        email=email,
+        password=password_hashed,
+        first_name=first_name,
+        last_name=last_name,
+        active=True
+    )
+    state_school_students.append(state_school_student)
+
+db.add_all(state_school_students)
+db.commit()
+
+teachers = []
+# Store user:password combinations for state-school teachers
+state_school_teachers_credentials = [] # ["user1:pass1", "user2:pass2"]
+
+# Generate 6 teacher records with a school_id of 1
+for _ in range(6):
+    first_name = fake.first_name()
+    last_name = fake.last_name()
+    email = f"{first_name.lower()}.{last_name.lower()}@school1.org"
+    password_plain = fake.password(length=12)
+    password_hashed = hash_password(password_plain)
+    
+    state_school_teachers_credentials.append(f"{email}:{password_plain}")
+
+    teacher = User(
+        # role_id=3 is state-school teacher
+        role_id=3,
+        school_id=1,
+        email=email,
+        password=password_hashed,
+        first_name=first_name,
+        last_name=last_name,
+        active=True
+    )
+    teachers.append(teacher)
+
+db.add_all(teachers)
+db.commit()
+
+with open("tests/login/state-school-students.txt", "a") as f:
+    for combination in state_school_students_credentials:
+        f.write(combination + "\n")
+
+with open("tests/login/state-school-teachers.txt", "a") as f:
+    for combination in state_school_teachers_credentials:
+        f.write(combination + "\n")
+
+class_students = []
+class_teachers = []
+
+for user_id in range(12, 58):
+    if user_id >= 12 and user_id <= 36:
+        class_students.append(
+            ClassStudent(
+                class_id=1,
+                student_id=user_id
+            )
+        )
+    elif user_id >= 37 and user_id <= 46:
+        class_students.append(
+            ClassStudent(
+                class_id=2,
+                student_id=user_id
+            )
+        ) 
+    elif user_id >= 47 and user_id <= 51:
+        class_students.append(
+            ClassStudent(
+                class_id=3,
+                student_id=user_id
+            )
+        ) 
+    elif user_id >= 52 and user_id <= 54:
+        class_students.append(
+            ClassTeacher(
+                class_id=1,
+                teacher_id=user_id
+            )
+        )
+    elif user_id >= 55 and user_id <= 56:
+        class_students.append(
+            ClassTeacher(
+                class_id=2,
+                teacher_id=user_id
+            )
+        )
+    else:
+        class_students.append(
+            ClassTeacher(
+                class_id=3,
+                teacher_id=user_id
+            )
+        )
+    
+db.add_all(class_students)
+db.add_all(class_teachers)
+db.commit()
+
 db.close()
+    
+    

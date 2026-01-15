@@ -1,0 +1,248 @@
+.school-admin-panel {
+    margin-left: 20px;
+    margin-right: 20px;
+    padding: 20px;
+}
+
+.create-container {
+    display: flex;
+    gap: 10px;
+}
+
+.create-class-button, .create-account-button {
+    display: inline-flex; /* allows for vertical alignment regardless of font size difference */
+    align-items: center; /* aligns flex container vertically */
+    justify-content: center; /* aligns flex container horizontally */
+    gap: 5px;
+    height: 40px;
+    width: 150px;
+    font-size: 15px;
+    border-radius: 4px;
+    /* border: none; */
+    cursor: pointer;
+}
+
+.create-class-button {
+    background-color: #3773d5;
+    color: white;
+    border: 1.5px solid transparent; /* both create class and create account button dimensions matched */
+}
+
+.create-account-button {
+    background-color: white;
+    border: 1.5px solid #e5e7eb
+}
+
+.create-class-button:before, .create-account-button:before {
+    content: "+ ";
+    font-size: 25px;
+    line-height: 1;
+}
+
+.create-account-button:before {
+    color: #5996e9;
+}
+
+.create-class-button:hover {
+    background-color: #135ed8;
+}
+
+.create-account-button:hover {
+    background-color: rgb(227, 227, 227);
+}
+
+/* apply this style to the "create-label" class when hovering over either button */
+.create-class-button:hover .create-label,
+.create-account-button:hover .create-label {
+    text-decoration: underline;
+}
+
+.admin-panel {
+    border-left: 1.5px solid #d8dbdf;
+    border-right: 1.5px solid #d8dbdf;
+    border-bottom: 1.5px solid #d8dbdf;
+    border-top: none;
+    border-radius: 3px;
+}
+
+.tabs {
+    display: flex;
+    margin-top: 16px;
+    margin-bottom: 16px;
+    border-top: 1.5px solid #d8dbdf;
+    border-bottom: 1.5px solid #d8dbdf;
+}
+
+.tab {
+    display: inline-flex;
+    position: relative; /* needed for ::before positioning */
+    border: none;
+    border-right: 1.5px solid #d8dbdf;
+    /* border-radius: 2px; */
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    width: 100px;
+    font-size: 15px;
+    background-color: transparent;
+    color: grey;
+    font-weight: bold;
+    padding: 0;
+}
+
+/* select elements with both "tab" and "active" classes */
+.tab.active {
+    /* border-top: 1.5px solid #5c8bf2; */
+    color: #5c8bf2;
+    background-color: white;
+    /* text-decoration: underline; */
+}
+
+/* this style ensures border created overlaps the "tabs" border */
+.tab.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    border-top: 2px solid #5c8bf2;
+}
+
+.tab:hover {
+    background-color: rgb(227, 227, 227);
+    cursor: pointer;
+}
+
+.search-container {
+    position: relative;
+    width: 100%;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-bottom: 10px;
+}
+
+.search-box {
+    box-sizing: border-box; /* padding and border included in width */
+    width: 320px;
+    max-width: 80%; /* search box doesn't overflow when decreasing viewport */
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font-size: 14px;
+    /* margin-left: 10px;
+    margin-bottom: 10px; */
+    outline: 1px solid white;
+}
+
+#search-char-count {
+    display: inline;
+}
+
+/* .search-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #999;
+    pointer-events: none; 
+} */
+
+.admin-table {
+    width: 100%;
+    overflow-x: auto; /* allows horizontal scroll instead of shrinking content */
+}
+
+table {
+    width: 98%; /* minimum width to prevent scrolling */
+    /* overflow-x: auto; */
+    text-align: center;
+    border-collapse: collapse; /* adjacent cell borders merged into a single border */
+    /* border: 1px solid black; */
+    /* following two lines centre table horizontally */
+    /* margin-left: auto;
+    margin-right: auto; */
+
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+
+    margin-left: 10px;
+    margin-right: 10px;
+    margin-bottom: 10px;
+}
+
+tr, th, td {
+    /* border: 2px solid black; */
+    padding: 8px;
+}
+
+tr {
+    border-top: 1px solid #e5e7eb;
+}
+
+th {
+    background-color: #f2f1f6;
+}
+
+td {
+    background-color: #f8f7fb;
+}
+
+.manage-button {
+    min-width: 80%;
+    max-width: 100%;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    border-radius: 4px;
+    border: none;
+    background-color: #3777d8;
+    color: white;
+}
+
+.manage-button:hover {
+    cursor: pointer;
+    background-color: #135ed8;
+}
+
+.table-footer {
+    display: flex; /* align contents of this div in a straight line */
+    align-items: center; /* align children elements centre vertically */
+    justify-content: flex-end; /* align children elements right */
+    gap: 4px;
+    margin-left: 10px;
+    margin-right: 10px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.page-info {
+    text-align: center;
+}
+
+.page-button {
+    margin-left: 4px;
+    margin-right: 4px;
+    padding: 6px 12px;
+    border: 1px solid #dadada;
+    border-radius: 2px;
+    font-size: large;
+    font-weight: bold;
+    line-height: 1; /* prevent vertical expansion */
+    color: grey;
+    background-color: white;
+}
+
+/* for example, show clicking previous on page 1 is not permitted */
+.page-button:not(.active):disabled {
+    font-weight: normal;
+    opacity: 0.5;
+}
+
+.page-button:hover:not(:disabled) {
+    cursor: pointer;
+    background-color: #f3f2f1;
+}
+
+.page-button.active {
+    border: none;
+    color: white;
+    background-color: #3777d8;
+}

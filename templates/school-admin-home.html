@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Home - HomeworkHungry</title>
+        <link href="/static/img/favicon.ico" rel="icon">
+        <link href="/static/css/main.css" rel="stylesheet">
+        <link href="/static/css/main-home.css" rel="stylesheet">
+        <link href="/static/css/school-admin-home.css" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap" rel="stylesheet">
+        <script src="/static/js/school-admin.js" defer></script>
+    </head>
+    <body>
+        <div class="header-container">
+            <div class="header-title">
+                <img src="/static/img/HomeworkHungry.png" alt="Website logo" draggable="false" style="height: 50px; margin-right: 10px;">
+                <h1 class="bubble-text">HomeworkHungry</h1>
+            </div>
+            <div class="header-user">
+                <a class="profile-emoji-button" href="/profile"><span class="user-icon">👤</span></a>
+                <span class="first-name">{{ first_name }}</span>
+                <form method="POST" action="/logout">
+                    <button type="submit" class="logout-button">Log out</button>
+                </form>
+            </div>
+        </div>
+        <div class="school-admin-panel">
+            <div class="create-container">
+                <button class="create-class-button"><span class="create-label">Create class</span></button>
+                <button class="create-account-button"><span class="create-label">Create account</span></button>
+            </div>
+            <div class="admin-panel">
+                <div class="tabs">
+                    <button id="classes-tab" class="tab active">Classes</button>
+                    <button id="accounts-tab" class="tab">Accounts</button>
+                </div>
+                <div class="search-container">
+                    <input id="search-input" type="text" class="search-box" placeholder="Search classes..." maxlength="100">
+                    <p id="search-char-count">0/100 characters</p>
+                </div>
+                <div class="admin-table">
+                    <table>
+                        <!-- Populated with classes headers -->
+                        <thead id="classes-table-header"></thead>
+                        <!-- Populated with classes data -->
+                        <tbody id="classes-table-body"></tbody>
+                    </table>
+                    <!-- Pagination UI -->
+                    <div class="table-footer">
+                        <div class="rows-per-page">
+                            <label for="page-size">Rows:</label>
+                            <select id="page-size">
+                                <option value="5" selected>5</option>
+                                <option value="10">10</option>
+                                <option value="15">15</option>
+                                <option value="20">20</option>
+                            </select>
+                        </div>
+                        <div class="page-info" id="page-info">
+                        <!-- Showing &lt;results on page number&gt; of &lt;total results number&gt; -->
+                        </div>
+                        <button type="button" class="page-button" id="page-prev" aria-label="Previous page">❮</button>
+                        <!-- JS will populate these page number buttons -->
+                        <div id="page-numbers"></div>
+                        <button type="button" class="page-button" id="page-next" aria-label="Next page">❯</button>
+                    </div>
+                </div>
+            </div>    
+        </div>
+    </body>
+</html>

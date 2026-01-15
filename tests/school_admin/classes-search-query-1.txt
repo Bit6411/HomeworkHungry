@@ -1,0 +1,13 @@
+Test 1: Simulating continued typing until desired query typed, returning at least 1 result with just one API request
+Outcome: PASS
+
+Test 2: Search query with whitespace on each end of the string should return results as if there were no whitespace on each end of the string
+Outcome: FAIL
+
+Test 3: Query is exactly 100 characters (boundary max length in DB and API) (should be allowed to type) 
+(COPY): #hNq*xqQcEUWEPVGVpT3sCwuyO1R7Y6FjJN1#tOzRqRuQ=fvf6@bW4KWCeB%d3bPaoE8u0PPWVGqXpeAN52X%qS1n&b!%4Y72JqV
+Outcome: PASS
+
+Test 4: Query is exactly 101 characters (higher than max length in DB and API) (should not be allowed to type)
+(COPY): #hNq*xqQcEUWEPVGVpT3sCwuyO1R7Y6FjJN1#tOzRqRuQ=fvf6@bW4KWCeB%d3bPaoE8u0PPWVGqXpeAN52X%qS1n&b!%4Y72JqV1
+Outcome: FAIL (user should have not been able to type it in the first place)

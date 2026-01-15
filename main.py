@@ -1,5 +1,5 @@
 import uvicorn
-from fastapi import FastAPI, Request, Response, Cookie, Depends, status, HTTPException, Form, Body
+from fastapi import FastAPI, Request, Response, Cookie, Query, Depends, status, HTTPException, Form, Body
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -21,7 +21,9 @@ from crud import (
     get_user_by_email, 
     get_role_name, 
     get_pending_school_admins,
-    set_active
+    set_active,
+    search_classes,
+    search_accounts
 )
 
 # Create all database tables defined in "models.py", if not created already
@@ -128,6 +130,15 @@ def authenticated_home_page(
                 }
             )
         
+        elif get_role_name(db, user.role_id) == "school_administrator":
+            response = templates.TemplateResponse(
+                name="school-admin-home.html",
+                request=request,
+                context={
+                    "first_name": user.first_name
+                }
+            )
+        
         else:
             # Used JSONResponse as headers cannot be set when returning a dictionary alone (internal server error)
             response = JSONResponse({
@@ -198,6 +209,88 @@ def update_user_active(
             detail="You are not a website administrator"
         )
     
+    # If user is not logged in
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="You are not logged in"
+    )
+
+@app.get("/school-admin/classes")
+def list_classes(
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None),
+    q: str | None = Query(None, max_length=100),
+    limit: int = Query(5, ge=1, le=20),
+    offset: int = Query(0, ge=0)
+):
+    """
+    Returns all classes (with pagination) the school administrator has created
+    that matches the search query for class name or class code (q)
+
+    Query(None, max_length=50) : Accept value between 0-50 characters
+    If value not supplied, default to None
+    (There is also min_length)
+    
+    Query(5, ge=1, le=20) : Accept integer "g"reater than or "e"qual to 1 but less than or
+    equal to 20
+    (There is also gt: "g"reater "t"han and lt: "l"ess "t"han)
+    """
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is logged in:
+    if payload:
+        current_user_id = payload.get("sub")
+        current_user = get_user_by_id(db, current_user_id)
+        
+        if get_role_name(db, current_user.role_id) != "school_administrator":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are not a school administrator"
+            )
+        
+        classes = search_classes(db, current_user_id, q, limit, offset)
+
+        return classes
+
+    # If user is not logged in
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="You are not logged in"
+    )
+
+@app.get("/school-admin/accounts")
+def list_classes(
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None),
+    q: str | None = Query(None, max_length=254),
+    limit: int = Query(5, ge=1, le=20),
+    offset: int = Query(0, ge=0)
+):
+    """
+    Returns all accounts (with pagination) the school administrator has created
+    that matches the search query (q) for their name (first name + last name) or email 
+
+    Follows similar concept to GET /school-admin/classes
+    """
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is logged in:
+    if payload:
+        current_user_id = payload.get("sub")
+        current_user = get_user_by_id(db, current_user_id)
+        
+        if get_role_name(db, current_user.role_id) != "school_administrator":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are not a school administrator"
+            )
+        
+        classes = search_accounts(db, current_user_id, q, limit, offset)
+
+        return classes
+
     # If user is not logged in
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

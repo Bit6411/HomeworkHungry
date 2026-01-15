@@ -5,8 +5,9 @@ pyjwt
 pymysql
 cryptography
 sqlalchemy
+python-dotenv
 selenium
 pandas
 openpyxl
 requests
-python-dotenv
+faker
