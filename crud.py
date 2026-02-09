@@ -1,18 +1,53 @@
+import string
+import random
+
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from models import User, Role, School, Class, ClassStudent, ClassTeacher
 
+def create_invite_code():
+    """Generate a random invite code consisting of A-Z 0-9"""
+    chars = string.ascii_uppercase + string.digits
+
+    invite_code = ''.join(random.choice(chars) for _ in range(6))
+    return invite_code
+
 def get_user_by_id(db: Session, user_id: int):
+    """Get the first user record using user id."""
     return db.query(User).filter(User.user_id == user_id).first()
 
 def get_user_by_email(db: Session, email: str):
+    """Get the first user record using email address."""
     return db.query(User).filter(User.email == email).first()
 
 def get_role_name(db: Session, role_id: int):
+    """Get corresponding role name for any role id."""
     return db.query(Role).filter(Role.role_id == role_id).first().role
 
+def get_role_id(db: Session, role_name: str):
+    """Get corresponding role id for any role name"""
+    return db.query(Role).filter(Role.role == role_name).first().role_id
+
+def role_name_exists(db: Session, role_name: str):
+    role_exists = db.query(Role).filter(Role.role == role_name).first()
+    
+    if role_exists:
+        return True
+    return False
+
+def get_user_school_id(db: Session, user_id: int):
+    """Get school_id of school administrator account (or in general, users) logged in."""
+    return db.query(User).filter(User.user_id == user_id).first().school_id
+
+def get_class_by_class_code_and_school_id(db: Session, class_code: str, school_id: int):
+    """Get class by class_code (for example, to check for duplicate class codes)."""
+    return db.query(Class).filter(
+        (Class.class_code == class_code) & (Class.school_id == school_id)
+    ).first()
+
 def get_pending_school_admins(db: Session):
+    """Get all pending school administrators"""
     pending_school_admins_details = []
     
     pending_school_admins = db.query(
@@ -40,6 +75,7 @@ def get_pending_school_admins(db: Session):
     return pending_school_admins_details
 
 def set_active(db: Session, user_id: int, active: bool):
+    """Change active state of a user (currently for school administrator)."""
     user = get_user_by_id(db, user_id)
     user.active = active
     db.commit()
@@ -55,7 +91,7 @@ def search_classes(
 ):
     """
     Return all classes (with pagination) where the query (case-insensitive) is contained 
-    in a class name or class code only for the classes the user created
+    in a class name or class code only for the classes the user created.
     """
     classes_info = []
     
@@ -86,7 +122,6 @@ def search_classes(
             "class_code": class_.class_code,
             "school_id": class_.school_id,
             "created_by_id": class_.created_by_id,
-            "is_home_school_class": class_.is_home_school_class,
             "invite_code": class_.invite_code
         }
 
@@ -113,12 +148,11 @@ def search_accounts(
 ):
     """
     Return all accounts (with pagination) where the query (case-insensitive) is contained 
-    in their name (first name + last name) or email only for the school the user is associated with
+    in their name (first name + last name) or email only for the school the user is associated with.
     """
     accounts_info = []
     
-    # Get school_id of school administrator account logged in
-    current_user_school_id = db.query(User).filter(User.user_id == user_id).first().school_id
+    current_user_school_id = get_user_school_id(db, user_id)
 
     # Retrieve all accounts associated with the school, excluding the school administrator account
     query = db.query(User).filter((User.school_id == current_user_school_id) & (User.user_id != user_id))
@@ -198,3 +232,72 @@ def search_accounts(
         "offset": offset,
         "accounts": accounts_info
     }
+
+def create_class(
+    db: Session, 
+    user_id: int,
+    class_name: str, 
+    class_code: str
+):
+    """Create a class for the school administrator's school."""
+
+    school_id = get_user_school_id(db, user_id)
+
+    # If user is a school administrator, invite code should be NULL/None
+    if school_id is not None:
+        invite_code = None
+    
+    # Otherwise, user must be a tutor and invite code should be generated
+    else:
+        # Generate an invite code until it is unique
+        while True: 
+            invite_code = create_invite_code()
+            
+            invite_code_exists = db.query(Class).filter(Class.invite_code == invite_code).first()
+            if not invite_code_exists:
+                break
+
+
+    class_ = Class(
+        class_name=class_name,
+        class_code=class_code,
+        school_id=school_id,
+        created_by_id=user_id,
+        invite_code=invite_code
+    )
+
+    db.add(class_)
+    db.commit()
+    # Reload from DB so IDs are guaranteed to be generated
+    db.refresh(class_)
+    
+    return class_
+
+def create_account(
+    db: Session,
+    school_id: int | None,
+    role_name: str,
+    email: str,
+    password_hash: str,
+    first_name: str,
+    last_name: str
+):
+    """Create an account for the school administrator's school"""
+    
+    new_account_role_id = get_role_id(db, role_name)
+
+    account = User(
+        role_id=new_account_role_id,
+        school_id=school_id,
+        email=email,
+        password=password_hash,
+        first_name=first_name,
+        last_name=last_name,
+        active=True
+    )
+
+    db.add(account)
+    db.commit()
+    db.refresh(account)
+
+    return account

@@ -1,3 +1,5 @@
+import string
+
 import uvicorn
 from fastapi import FastAPI, Request, Response, Cookie, Query, Depends, status, HTTPException, Form, Body
 from fastapi.responses import RedirectResponse, JSONResponse
@@ -19,11 +21,20 @@ from auth import (
 from crud import (
     get_user_by_id, 
     get_user_by_email, 
-    get_role_name, 
+    get_role_name,
+    role_name_exists,
+    get_class_by_class_code_and_school_id,
     get_pending_school_admins,
     set_active,
     search_classes,
-    search_accounts
+    search_accounts,
+    create_class,
+    create_account
+)
+
+from schemas import (
+    SchoolAdminUserCreate,
+    SchoolAdminUserOut
 )
 
 # Create all database tables defined in "models.py", if not created already
@@ -258,6 +269,166 @@ def list_classes(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="You are not logged in"
     )
+
+@app.post("/classes", status_code=status.HTTP_201_CREATED)
+def create_class_endpoint(
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None),
+    class_name: str = Body(..., embed=True, min_length=1, max_length=100),
+    class_code: str = Body(..., embed=True, min_length=1, max_length=20),
+):
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is logged in:
+    if payload:
+        current_user_id = payload.get("sub")
+        current_user = get_user_by_id(db, current_user_id)
+        
+        if get_role_name(db, current_user.role_id) != "school_administrator":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are not a school administrator"
+            )
+
+        class_code_exists = get_class_by_class_code_and_school_id(db, class_code, current_user.school_id)
+
+        if class_code_exists:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This class code already exists for this school"
+            )
+        
+        class_ = create_class(db, current_user_id, class_name, class_code)
+        return class_
+        
+    # If user is not logged in
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="You are not logged in"
+    )   
+
+@app.post("/accounts", status_code=status.HTTP_201_CREATED, response_model=SchoolAdminUserOut)
+def create_account_endpoint(
+    user_in: SchoolAdminUserCreate,
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None),
+):
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is logged in:
+    if payload:
+        current_user_id = payload.get("sub")
+        current_user = get_user_by_id(db, current_user_id)
+        
+        if get_role_name(db, current_user.role_id) != "school_administrator":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are not a school administrator"
+            )
+
+        # Check if role name exists in "roles" table 
+        role_exists = role_name_exists(db, user_in.role_name)
+
+        if not role_exists:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="An invalid role has been supplied"
+            )
+        
+        # Split email address into list of strings separated by "@" from the right, and get first list value
+        # Convert to lowercase to avoid confusion, and email addresses are case-insensitive
+        school_admin_email_domain = current_user.email.rsplit("@", 1)[1].lower()
+        email_domain = user_in.email.rsplit("@", 1)[1].lower()
+
+        # Check if school admin creating an account for a different organisation
+        if email_domain != school_admin_email_domain:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot create user with non-matching email domain"
+            )
+        
+        email_exists = get_user_by_email(db, user_in.email)
+
+        if email_exists:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists for this school"
+            )
+
+        # Length check for password enforced in "schemas.py"
+
+        errors = []
+        # has_insufficient_characters = False
+        has_whitespace = False
+        has_lower_char = False
+        has_upper_char = False
+        has_number = False
+        has_special_char = False
+
+        # if len(user_in.password) < 8:
+        #     has_insufficient_characters = True
+        #     errors.append("Password must contain at least 8 characters")
+
+        for char in user_in.password:
+            # Only add error if this is the first occurrence 
+            if char.isspace():
+                has_whitespace = True
+            elif char.islower():
+                has_lower_char = True                    
+            elif char.isupper():
+                has_upper_char = True
+            elif char.isnumeric():
+                has_number = True
+            elif char in string.punctuation:
+                has_special_char = True
+
+        if has_whitespace:
+            errors.append("Password cannot contain spaces")
+        if not has_lower_char:
+            errors.append("Password must include a lowercase letter")
+        if not has_upper_char:
+            errors.append("Password must include an uppercase letter")
+        if not has_number:
+            errors.append("Password must have at least one number")
+        if not has_special_char:
+            errors.append("Password must include a special character")
+
+        # If any validation errors, return errors 
+        if errors:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=errors
+            )
+
+        school_id = current_user.school_id
+        hashed_password = hash_password(user_in.password)
+
+        account = create_account(
+            db, 
+            school_id, 
+            user_in.role_name, 
+            user_in.email, 
+            hashed_password, 
+            user_in.first_name, 
+            user_in.last_name
+        )
+        return SchoolAdminUserOut(
+            user_id=account.user_id,
+            school_id=account.school_id,
+            email=account.email,
+            first_name=account.first_name,
+            last_name=account.last_name,
+            role_name=user_in.role_name,
+            active=True
+        )
+        
+    # If user is not logged in
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="You are not logged in"
+    ) 
 
 @app.get("/school-admin/accounts")
 def list_classes(

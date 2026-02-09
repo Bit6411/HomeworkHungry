@@ -9,7 +9,7 @@
     gap: 10px;
 }
 
-.create-class-button, .create-account-button {
+.create-class-button, .create-account-button, .create-resource-button {
     display: inline-flex; /* allows for vertical alignment regardless of font size difference */
     align-items: center; /* aligns flex container vertically */
     justify-content: center; /* aligns flex container horizontally */
@@ -22,7 +22,7 @@
     cursor: pointer;
 }
 
-.create-class-button {
+.create-class-button, .create-resource-button {
     background-color: #3773d5;
     color: white;
     border: 1.5px solid transparent; /* both create class and create account button dimensions matched */
@@ -54,6 +54,87 @@
 /* apply this style to the "create-label" class when hovering over either button */
 .create-class-button:hover .create-label,
 .create-account-button:hover .create-label {
+    text-decoration: underline;
+}
+
+dialog {
+    border: none;
+    border-radius: 6px;
+    padding: 20px;
+    width: 400px;
+}
+
+dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+.modal-heading {
+    text-align: center;
+}
+
+.modal-form {
+    /* display: grid; */
+    /* flex-direction: row; */
+    align-items: center;
+}
+
+.modal-create-input {
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    width: 100%;
+    max-width: 300px;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.modal-input-rows {
+    /* Following lines center the the inputs */
+    max-width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.modal-input-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: center;
+}
+
+.modal-char-count {
+    margin: 0;
+}
+
+.error-container {
+    background-color: #f8d7da;
+}
+
+.error-list {
+    color: red;
+    list-style-type: none; /* remove bullet points */
+}
+
+button[data-close] {
+    height: 40px;
+    width: 150px;
+    gap: 5px;
+    font-size: 15px;
+    opacity: 0.9;
+    border-radius: 4px;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: opacity, 0.3s;
+    background-color: #d9534f;
+    color: white;
+}
+
+button[data-close]:hover {
+    background-color: #ff0800;
     text-decoration: underline;
 }
 

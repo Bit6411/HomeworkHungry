@@ -27,8 +27,8 @@
         </div>
         <div class="school-admin-panel">
             <div class="create-container">
-                <button class="create-class-button"><span class="create-label">Create class</span></button>
-                <button class="create-account-button"><span class="create-label">Create account</span></button>
+                <button class="create-class-button" data-modal="modal-create-class"><span class="create-label">Create class</span></button>
+                <button class="create-account-button" data-modal="modal-create-account"><span class="create-label">Create account</span></button>
             </div>
             <div class="admin-panel">
                 <div class="tabs">
@@ -64,6 +64,72 @@
                         <!-- JS will populate these page number buttons -->
                         <div id="page-numbers"></div>
                         <button type="button" class="page-button" id="page-next" aria-label="Next page">❯</button>
+                        <dialog id="modal-create-class">
+                            <h1 class="modal-heading">Create Class</h1>
+                            <form id="create-class-form" class="modal-form" data-action="create-class">
+                                <div class="modal-input-rows">
+                                    <div class="modal-input-row">
+                                        <label class="modal-input-label" for="class-name">Class Name</label>
+                                        <p id="class-name-char-count" class="modal-char-count" data-max-char-count="100">(0/100 characters)</p>
+                                        <input class="modal-create-input" id="class-name" name="class_name" type="text" maxlength="100">
+                                    </div>
+                                    <div class="modal-input-row">
+                                        <label class="modal-input-label" for="class-code">Class Code</label>
+                                        <p id="class-code-char-count" class="modal-char-count" data-max-char-count="20">(0/20 characters)</p>                                        
+                                        <input class="modal-create-input" id="class-code" name="class_code" type="text" maxlength="20">
+                                    </div>  
+                                </div>
+                                <!-- JS will populate error messages when create button clicked -->
+                                <div class="error-container">
+                                    <ul class="error-list"></ul>
+                                </div>
+                                <div class="modal-footer">
+                                    <button data-close type="button">Cancel</button>
+                                    <button class="create-resource-button" type="submit">Create</button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <dialog id="modal-create-account">
+                            <h1 class="modal-heading">Create Account</h1>
+                            <form id="create-account-form" class="modal-form" data-action="create-account">
+                                <div class="modal-input-rows">
+                                    <div class="modal-input-row">
+                                        <label class="modal-input-label" for="roleName">Account type</label>
+                                        <select class="modal-create-input" id="roleName" name="role_name">
+                                            <option value="state_school_student" selected>Student</option>
+                                            <option value="state_school_teacher">Teacher</option>
+                                        </select>
+                                    </div>  
+                                    <div class="modal-input-row">
+                                        <label class="modal-input-label" for="email">Email</label>
+                                        <p id="email-char-count" class="modal-char-count" data-max-char-count="254">(0/254 characters)</p>
+                                        <input class="modal-create-input" id="email" name="email" type="email" maxlength="254">
+                                    </div>
+                                    <div class="modal-input-row">
+                                        <label class="modal-input-label" for="password">Password</label>
+                                        <p id="password-char-count" class="modal-char-count" data-max-char-count="128">(0/128 characters)</p>                                        
+                                        <input class="modal-create-input" id="password" name="password" type="password" maxlength="128">
+                                    </div>  
+                                    <div class="modal-input-row">
+                                        <label class="modal-input-label" for="firstName">First name</label>
+                                        <p id="first-name-char-count" class="modal-char-count" data-max-char-count="50">(0/50 characters)</p>                                        
+                                        <input class="modal-create-input" id="firstName" name="first_name" type="text" maxlength="50">
+                                    </div> 
+                                    <div class="modal-input-row">
+                                        <label class="modal-input-label" for="lastName">Last name</label>
+                                        <p id="last-name-char-count" class="modal-char-count" data-max-char-count="50">(0/50 characters)</p>                                        
+                                        <input class="modal-create-input" id="lastName" name="last_name" type="text" maxlength="50">
+                                    </div>                                                                      
+                                </div>
+                                <!-- JS will populate error messages when create button clicked -->
+                                <div class="error-container">
+                                    <ul class="error-list"></ul>
+                                </div>
+                                <div class="modal-footer">
+                                    <button data-close type="button">Cancel</button>
+                                    <button class="create-resource-button" type="submit">Create</button>
+                                </div>
+                        </dialog>
                     </div>
                 </div>
             </div>    

@@ -53,7 +53,10 @@ class Class(Base):
     class_code = Column(String(20), nullable=False, index=True)
     school_id = Column(Integer, ForeignKey("schools.school_id"), nullable=True, index=True)
     created_by_id = Column(Integer, ForeignKey("users.user_id"), nullable=False, index=True)
-    is_home_school_class = Column(Boolean, nullable=False)
+    
+    # Field below introduces redundancy
+    # is_home_school_class = Column(Boolean, nullable=False)
+    
     # invite_code is nullable as state-school classes will have students and teachers set by school admin
     invite_code = Column(CHAR(6), nullable=True, unique=True)
 
