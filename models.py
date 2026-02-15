@@ -8,11 +8,12 @@ CHAR(n) --> CHAR(n) : Stores a string exactly n characters long
 Boolean --> TINYINT : Maps True to 1 and False to 0
 """
 
-from sqlalchemy import Column, ForeignKey, Integer, String, CHAR, Boolean
+from sqlalchemy import Column, ForeignKey, Integer, String, CHAR, Boolean, Date
 from database import Base
 
 # No need to specify autoincrement=True for id in MySQL, a primary_key that is an integer defaults to auto-increment
 # nullable not specified for field defaults to true
+# unique not specified for field defaults to None (which practically means False)
 # unique=True implies index=True
 
 class Role(Base):
@@ -75,3 +76,14 @@ class ClassTeacher(Base):
     # a record cannot have duplicated class_id, teacher_id pairs
     class_id = Column(Integer, ForeignKey("classes.class_id"), primary_key=True)
     teacher_id = Column(Integer, ForeignKey("users.user_id"), primary_key=True)
+
+class Homework(Base):
+    __tablename__ = "homeworks"
+
+    homework_id = Column(Integer, primary_key=True)
+    class_id = Column(Integer, ForeignKey("classes.class_id"))
+    created_by_id = Column(Integer, ForeignKey("users.user_id"))
+    title = Column(String(100), nullable=False)
+    description = Column(String(3000), nullable=False)
+    set_date = Column(Date, nullable=False)
+    due_date = Column(Date, nullable=False)

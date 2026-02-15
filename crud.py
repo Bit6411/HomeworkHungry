@@ -1,13 +1,16 @@
 import string
 import random
 
+from datetime import date
+
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from models import User, Role, School, Class, ClassStudent, ClassTeacher
+from models import User, Role, School, Class, ClassStudent, ClassTeacher, Homework
 
 def create_invite_code():
-    """Generate a random invite code consisting of A-Z 0-9"""
+    """Generate a random invite code consisting of [A-Z][0-9]."""
+    
     chars = string.ascii_uppercase + string.digits
 
     invite_code = ''.join(random.choice(chars) for _ in range(6))
@@ -15,39 +18,68 @@ def create_invite_code():
 
 def get_user_by_id(db: Session, user_id: int):
     """Get the first user record using user id."""
+    
     return db.query(User).filter(User.user_id == user_id).first()
 
 def get_user_by_email(db: Session, email: str):
     """Get the first user record using email address."""
+    
     return db.query(User).filter(User.email == email).first()
 
 def get_role_name(db: Session, role_id: int):
     """Get corresponding role name for any role id."""
+    
     return db.query(Role).filter(Role.role_id == role_id).first().role
 
 def get_role_id(db: Session, role_name: str):
     """Get corresponding role id for any role name"""
+    
     return db.query(Role).filter(Role.role == role_name).first().role_id
 
 def role_name_exists(db: Session, role_name: str):
+    """Check if a role name exists."""
+    
     role_exists = db.query(Role).filter(Role.role == role_name).first()
     
     if role_exists:
         return True
     return False
 
+def class_exists(db: Session, class_id: int):
+    """Check if a class exists using "class_id"."""
+
+    exists = db.query(Class).filter(Class.class_id == class_id).first()
+
+    if exists:
+        return True
+    return False
+
+def teacher_in_class(db: Session, user_id: int, class_id: int):
+    """Check if a teacher is in a class."""
+
+    exists = db.query(ClassTeacher).filter(
+        (ClassTeacher.teacher_id == user_id) & (ClassTeacher.class_id == class_id)
+    ).first()
+
+    if exists:
+        return True
+    return False
+
 def get_user_school_id(db: Session, user_id: int):
     """Get school_id of school administrator account (or in general, users) logged in."""
+    
     return db.query(User).filter(User.user_id == user_id).first().school_id
 
 def get_class_by_class_code_and_school_id(db: Session, class_code: str, school_id: int):
     """Get class by class_code (for example, to check for duplicate class codes)."""
+    
     return db.query(Class).filter(
         (Class.class_code == class_code) & (Class.school_id == school_id)
     ).first()
 
 def get_pending_school_admins(db: Session):
-    """Get all pending school administrators"""
+    """Get all pending school administrators."""
+    
     pending_school_admins_details = []
     
     pending_school_admins = db.query(
@@ -76,6 +108,7 @@ def get_pending_school_admins(db: Session):
 
 def set_active(db: Session, user_id: int, active: bool):
     """Change active state of a user (currently for school administrator)."""
+    
     user = get_user_by_id(db, user_id)
     user.active = active
     db.commit()
@@ -93,6 +126,7 @@ def search_classes(
     Return all classes (with pagination) where the query (case-insensitive) is contained 
     in a class name or class code only for the classes the user created.
     """
+    
     classes_info = []
     
     # Retrieve all classes created by the user
@@ -150,6 +184,7 @@ def search_accounts(
     Return all accounts (with pagination) where the query (case-insensitive) is contained 
     in their name (first name + last name) or email only for the school the user is associated with.
     """
+    
     accounts_info = []
     
     current_user_school_id = get_user_school_id(db, user_id)
@@ -282,7 +317,7 @@ def create_account(
     first_name: str,
     last_name: str
 ):
-    """Create an account for the school administrator's school"""
+    """Create an account for the school administrator's school."""
     
     new_account_role_id = get_role_id(db, role_name)
 
@@ -301,3 +336,29 @@ def create_account(
     db.refresh(account)
 
     return account
+
+def create_homework(
+    db: Session,
+    class_id: int,
+    created_by_id: int,
+    title: str,
+    description: str,
+    set_date: date,
+    due_date: date
+):
+    """Create a homework as a teacher for their class."""
+
+    homework = Homework(
+        class_id=class_id,
+        created_by_id=created_by_id,
+        title=title,
+        description=description,
+        set_date=set_date,
+        due_date=due_date
+    )
+
+    db.add(homework)
+    db.commit()
+    db.refresh(homework)
+
+    return homework
