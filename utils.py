@@ -1,4 +1,15 @@
+import string
+import random
+
 from fastapi import UploadFile
+
+def create_invite_code():
+    """Generate a random invite code consisting of [A-Z][0-9]."""
+    
+    chars = string.ascii_uppercase + string.digits
+
+    invite_code = ''.join(random.choice(chars) for _ in range(6))
+    return invite_code
 
 def get_file_size(file: UploadFile) -> int:
     """Get the file size of a file uploaded in an endpoint."""

@@ -1,10 +1,9 @@
-import string
-import random
-
 from datetime import date
 
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+
+from utils import create_invite_code
 
 from models import (
     User, 
@@ -16,14 +15,6 @@ from models import (
     Homework,
     HomeworkFile
 )
-
-def create_invite_code():
-    """Generate a random invite code consisting of [A-Z][0-9]."""
-    
-    chars = string.ascii_uppercase + string.digits
-
-    invite_code = ''.join(random.choice(chars) for _ in range(6))
-    return invite_code
 
 def get_user_by_id(db: Session, user_id: int):
     """Get the first user record using user id."""
