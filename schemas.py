@@ -85,6 +85,13 @@ class SchoolAdminUserOut(ORMResponseSchema):
     role_name: str
     active: bool
 
+class UserSummary(ORMResponseSchema):
+    """Lightweight teacher/student identity fields returned with related resources (e.g., homework.created_by)."""
+    
+    user_id: int
+    first_name: str
+    last_name: str
+
 class HomeworkCreate(StrictRequestSchema):
     """Request schema for teachers creating a homework."""
 
@@ -94,13 +101,6 @@ class HomeworkCreate(StrictRequestSchema):
     description: StrippedStr = Field(min_length=1, max_length=3000)
     # no set_date as frontend could manipulate this, backend should set to present
     due_date: date
-
-class UserSummary(ORMResponseSchema):
-    """Lightweight teacher/student identity fields returned with related resources (e.g., homework.created_by)."""
-    
-    user_id: int
-    first_name: str
-    last_name: str
 
 class HomeworkOut(ORMResponseSchema):
     """Response schema for teachers creating a homework."""
@@ -112,3 +112,16 @@ class HomeworkOut(ORMResponseSchema):
     description: str
     set_date: date
     due_date: date
+
+# No HomeworkFileCreate request schema needed.
+
+class HomeworkFileOut(ORMResponseSchema):
+    """Response schema for teachers uploading a homework file."""
+
+    file_uuid: str
+    homework_id: int
+    original_filename: str
+    mime_type: str
+    size_bytes: int
+    uploaded_by: UserSummary
+    uploaded_at: float

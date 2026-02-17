@@ -1,14 +1,19 @@
+import os
 import string
-from datetime import date
+import uuid
+from datetime import date, datetime, timezone
 
 import uvicorn
-from fastapi import FastAPI, Request, Response, Cookie, Query, Depends, status, HTTPException, Form, Body
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request, Response, Cookie, Query, Depends, status, HTTPException, Form, Body, UploadFile, File
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from database import Base, engine, get_db
+
+from utils import get_file_size
 
 from auth import (
     hash_password, 
@@ -23,16 +28,20 @@ from crud import (
     get_user_by_email, 
     get_role_name,
     get_class_by_class_code_and_school_id,
+    get_corresponding_class_id_for_homework,
     get_pending_school_admins,
     role_name_exists,
     class_exists,
+    homework_exists,
     teacher_in_class,
+    teacher_set_homework,
     set_active,
     search_classes,
     search_accounts,
     create_class,
     create_account,
-    create_homework
+    create_homework,
+    create_homework_file
 )
 
 from schemas import (
@@ -42,17 +51,28 @@ from schemas import (
     ClassOut,
     SchoolAdminUserCreate,
     SchoolAdminUserOut,
-    HomeworkCreate,
     UserSummary,
-    HomeworkOut
+    HomeworkCreate,
+    HomeworkOut,
+    HomeworkFileOut
 )
 
-# Create all database tables defined in "models.py", if not created already
-Base.metadata.create_all(bind=engine)
+UPLOAD_DIR = "uploads"
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Create all database tables defined in "models.py", if not created already
+    Base.metadata.create_all(bind=engine)
+
+    # Create "uploads" directory to store user files, if not created already
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+    # App starts running, anything after "yield" are shutdown tasks
+    yield
 
 # Use following line in production
-# app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-app = FastAPI()
+# app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=lifespan)
 templates = Jinja2Templates(directory="templates")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
@@ -561,9 +581,100 @@ def create_homework_endpoint(
         due_date=homework.due_date
     )
 
+@app.post("/homeworks/{homework_id}/files", status_code=status.HTTP_201_CREATED, response_model=list[HomeworkFileOut])
+def upload_homework_file(
+    homework_id: int,
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None)
+):
+    """API endpoint for teachers or tutors to upload files for their homework."""
+
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is not logged in:
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You are not logged in"
+        ) 
+
+    current_user_id = payload.get("sub")
+    current_user = get_user_by_id(db, current_user_id)
+
+    if get_role_name(db, current_user.role_id) not in ["state_school_teacher", "tutor"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a teacher or tutor"
+        )
+
+    if not homework_exists(db, homework_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The specified homework does not exist"
+        )
+
+    corresponding_class_id = get_corresponding_class_id_for_homework(db, homework_id)
+
+    if not teacher_in_class(db, user_id=current_user_id, class_id=corresponding_class_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this homework"
+        )    
+    
+    if not teacher_set_homework(db, user_id=current_user_id, homework_id=homework_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are in the same class this homework was set for, but you did not create this homework"
+        )
+    
+    # Convert present datetime to float Unix timestamp
+    uploaded_at = datetime.now(timezone.utc).timestamp()
+
+    # Store a list of uploaded files
+    uploaded = []
+
+    for file in files:
+        # uuid.uuid4() is a UUID object, so cast to str to match DB data type
+        file_uuid = str(uuid.uuid4())
+
+        # Store the uploaded file as a UUID in "uploads" folder
+        with open(f"{UPLOAD_DIR}/{file_uuid}", "wb") as f:
+            f.write(file.file.read())
+
+        homework_file = create_homework_file(
+            db=db,
+            file_uuid=file_uuid,
+            homework_id=homework_id,
+            original_filename=file.filename,
+            mime_type=file.content_type,
+            size_bytes=get_file_size(file),
+            uploaded_by_teacher_id=current_user_id,
+            uploaded_at=uploaded_at
+        )
+
+        uploaded.append(
+            HomeworkFileOut(
+                file_uuid=homework_file.file_uuid,
+                homework_id=homework_file.homework_id,
+                original_filename=homework_file.original_filename,
+                mime_type=homework_file.mime_type,
+                size_bytes=homework_file.size_bytes,
+                uploaded_by=UserSummary(
+                    user_id=current_user.user_id,
+                    first_name=current_user.first_name,
+                    last_name=current_user.last_name
+                ),
+                uploaded_at=homework_file.uploaded_at
+            )
+        )
+
+    return uploaded
+
 @app.post("/logout") 
 def logout():
-    """API endpoint to log out of HomeworkHungry"""
+    """API endpoint to log out of HomeworkHungry."""
 
     # No need to check if user is logged in, just delete the cookie if it exists and redirect seamlessly to /
     

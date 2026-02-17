@@ -336,5 +336,3 @@ db.add_all(class_teachers)
 db.commit()
 
 db.close()
-    
-    

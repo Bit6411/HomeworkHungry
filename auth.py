@@ -55,4 +55,3 @@ if __name__ == "__main__":
     hello_pw_hash = hash_password("hello")
     print(f'"hello" matches {hello_pw_hash}: {str(verify_password("hello", hello_pw_hash)).upper()}')
     print(f'"wrongpw" matches {hello_pw_hash}: {str(verify_password("wrongpw", hello_pw_hash)).upper()}')
-

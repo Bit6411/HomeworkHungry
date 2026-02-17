@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR A-Level CS Grade Calculator</title>
+    <style>
+        :root {
+            --primary: #5c2d91; 
+            --secondary: #ea5b0c; 
+            --bg: #f4f4f9;
+            --card-bg: #ffffff;
+            --text: #333;
+            --border: #ddd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+
+        .control-panel {
+            background: #fafafa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        input[type=range] {
+            width: 100%;
+            margin: 10px 0;
+            cursor: pointer;
+            accent-color: var(--secondary);
+        }
+
+        .mark-display {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--secondary);
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .grade-col {
+            font-weight: bold;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .status-impossible {
+            color: #d9534f;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .status-secured {
+            color: #5cb85c;
+            font-weight: bold;
+        }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #888;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>OCR A-Level CS Grade Calculator</h1>
+    <p class="subtitle">Based on June 2025 Grade Boundaries</p>
+
+    <div class="control-panel">
+        <label for="neaSlider">Adjust Your NEA Mark (Component 03/04)</label>
+        <input type="range" id="neaSlider" min="0" max="70" value="50">
+        <div class="mark-display"><span id="neaValue">50</span> / 70</div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Grade</th>
+                <th>Boundary (%)</th>
+                <th>Total Needed</th>
+                <th>Combined P1+P2</th>
+                <th>Avg Per Paper</th>
+                <th>Exam % Needed</th>
+            </tr>
+        </thead>
+        <tbody id="resultsBody">
+            </tbody>
+    </table>
+
+    <div class="footer">
+        <strong>Formula:</strong> Total (350) = Paper 1 (140) + Paper 2 (140) + NEA (70).<br>
+        Percentage column shows the percentage needed on the 280 remaining exam marks.
+    </div>
+</div>
+
+<script>
+    // June 2025 Grade Boundaries for OCR H446
+    // Total Max Mark = 350
+    const gradeBoundaries = [
+        { grade: 'A*', marks: 291 },
+        { grade: 'A',  marks: 256 },
+        { grade: 'B',  marks: 218 },
+        { grade: 'C',  marks: 180 },
+        { grade: 'D',  marks: 142 },
+        { grade: 'E',  marks: 105 }
+    ];
+
+    const maxTotal = 350;
+    const maxExams = 280; // Paper 1 + Paper 2
+    const slider = document.getElementById('neaSlider');
+    const display = document.getElementById('neaValue');
+    const tbody = document.getElementById('resultsBody');
+
+    function updateTable() {
+        const neaMark = parseInt(slider.value);
+        display.textContent = neaMark;
+        tbody.innerHTML = '';
+
+        gradeBoundaries.forEach(item => {
+            const totalNeeded = item.marks;
+            const boundaryPercent = ((totalNeeded / maxTotal) * 100).toFixed(1);
+            const remainingNeeded = totalNeeded - neaMark;
+            
+            let avgNeeded = remainingNeeded / 2;
+            let examPercentNeeded = ((remainingNeeded / maxExams) * 100).toFixed(1);
+            
+            let avgDisplay = '';
+            let combinedDisplay = remainingNeeded > 0 ? remainingNeeded : 0;
+            let percentDisplay = '';
+
+            if (remainingNeeded <= 0) {
+                avgDisplay = '<span class="status-secured">Secured</span>';
+                percentDisplay = '<span class="status-secured">0%</span>';
+            } else if (avgNeeded > 140) {
+                avgDisplay = '<span class="status-impossible">Impossible</span>';
+                percentDisplay = '<span class="status-impossible">>100%</span>';
+            } else {
+                avgDisplay = `<strong>${avgNeeded.toFixed(1)}</strong>`;
+                percentDisplay = `${examPercentNeeded}%`;
+            }
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="grade-col">${item.grade}</td>
+                <td>${boundaryPercent}%</td>
+                <td>${totalNeeded}</td>
+                <td>${combinedDisplay}</td>
+                <td>${avgDisplay}</td>
+                <td>${percentDisplay}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    slider.addEventListener('input', updateTable);
+    updateTable();
+</script>
+
+</body>
+</html>

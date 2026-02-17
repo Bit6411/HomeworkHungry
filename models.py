@@ -4,11 +4,12 @@ Stores all the different tables HomeworkHungry will be using
 ORM Data Types --> SQL Data Types
 String(n) --> VARCHAR(n) : Stores a string containing up to and including n characters
 CHAR(n) --> CHAR(n) : Stores a string exactly n characters long
-(Signed) Integer --> INT : Stores integers, assuming signed, from -2147483648 to 2147483647
+(Signed) Integer --> INT : Stores integers, assuming signed, from -2,147,483,648 to 2,147,483,647
+(Signed) BigInteger --> BIGINT : Stores integers, assuming signed, from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807
 Boolean --> TINYINT : Maps True to 1 and False to 0
 """
 
-from sqlalchemy import Column, ForeignKey, Integer, String, CHAR, Boolean, Date
+from sqlalchemy import Column, ForeignKey, Integer, BigInteger, Double, String, CHAR, Boolean, Date
 from database import Base
 
 # No need to specify autoincrement=True for id in MySQL, a primary_key that is an integer defaults to auto-increment
@@ -33,8 +34,8 @@ class User(Base):
     # Index speeds up queries, beneficial as many queries are likely to be performed with this field, e.g. in login
     email = Column(String(254), nullable=False, unique=True, index=True)
     password = Column(String(255), nullable=False)
-    first_name = Column(String(50))
-    last_name = Column(String(50))
+    first_name = Column(String(50), nullable=False)
+    last_name = Column(String(50), nullable=False)
     active = Column(Boolean, nullable=True)
 
 class School(Base):
@@ -66,24 +67,36 @@ class ClassStudent(Base):
 
     # class_id and student_id form a composite primary key
     # a record cannot have duplicated class_id, student_id pairs
-    class_id = Column(Integer, ForeignKey("classes.class_id"), primary_key=True)
-    student_id = Column(Integer, ForeignKey("users.user_id"), primary_key=True)
+    class_id = Column(Integer, ForeignKey("classes.class_id"), primary_key=True, nullable=False)
+    student_id = Column(Integer, ForeignKey("users.user_id"), primary_key=True, nullable=False)
 
 class ClassTeacher(Base):
     __tablename__ = "class_teachers"
 
     # class_id and teacher_id form a composite primary key
     # a record cannot have duplicated class_id, teacher_id pairs
-    class_id = Column(Integer, ForeignKey("classes.class_id"), primary_key=True)
-    teacher_id = Column(Integer, ForeignKey("users.user_id"), primary_key=True)
+    class_id = Column(Integer, ForeignKey("classes.class_id"), primary_key=True, nullable=False)
+    teacher_id = Column(Integer, ForeignKey("users.user_id"), primary_key=True, nullable=False)
 
 class Homework(Base):
     __tablename__ = "homeworks"
 
     homework_id = Column(Integer, primary_key=True)
-    class_id = Column(Integer, ForeignKey("classes.class_id"))
-    created_by_id = Column(Integer, ForeignKey("users.user_id"))
+    class_id = Column(Integer, ForeignKey("classes.class_id"), nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
     title = Column(String(100), nullable=False)
     description = Column(String(3000), nullable=False)
     set_date = Column(Date, nullable=False)
     due_date = Column(Date, nullable=False)
+
+class HomeworkFile(Base):
+    __tablename__ = "homework_files"
+
+    # using UUID v4 which is always 36 characters
+    file_uuid = Column(CHAR(36), primary_key=True)
+    homework_id = Column(Integer, ForeignKey("homeworks.homework_id"), nullable=False)
+    original_filename = Column(String(255), nullable=False)
+    mime_type = Column(String(255), nullable=False)
+    size_bytes = Column(BigInteger, nullable=False)
+    uploaded_by_teacher_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    uploaded_at = Column(Double, nullable=False)

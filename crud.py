@@ -6,7 +6,16 @@ from datetime import date
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from models import User, Role, School, Class, ClassStudent, ClassTeacher, Homework
+from models import (
+    User, 
+    Role, 
+    School, 
+    Class, 
+    ClassStudent, 
+    ClassTeacher, 
+    Homework,
+    HomeworkFile
+)
 
 def create_invite_code():
     """Generate a random invite code consisting of [A-Z][0-9]."""
@@ -54,11 +63,31 @@ def class_exists(db: Session, class_id: int):
         return True
     return False
 
+def homework_exists(db: Session, homework_id: int):
+    """Check if a homework exists using "homework_id"."""
+
+    exists = db.query(Homework).filter(Homework.homework_id == homework_id).first()
+
+    if exists:
+        return True
+    return False    
+
 def teacher_in_class(db: Session, user_id: int, class_id: int):
     """Check if a teacher is in a class."""
 
     exists = db.query(ClassTeacher).filter(
         (ClassTeacher.teacher_id == user_id) & (ClassTeacher.class_id == class_id)
+    ).first()
+
+    if exists:
+        return True
+    return False
+
+def teacher_set_homework(db: Session, user_id: int, homework_id: int):
+    """Check if a teacher set a specified homwork."""
+
+    exists = db.query(Homework).filter(
+        (Homework.homework_id == homework_id) & (Homework.created_by_id == user_id)
     ).first()
 
     if exists:
@@ -76,6 +105,11 @@ def get_class_by_class_code_and_school_id(db: Session, class_code: str, school_i
     return db.query(Class).filter(
         (Class.class_code == class_code) & (Class.school_id == school_id)
     ).first()
+
+def get_corresponding_class_id_for_homework(db: Session, homework_id: int):
+    """Get the class_id that a homework was created for."""
+
+    return db.query(Homework).filter(Homework.homework_id == homework_id).first().class_id
 
 def get_pending_school_admins(db: Session):
     """Get all pending school administrators."""
@@ -362,3 +396,32 @@ def create_homework(
     db.refresh(homework)
 
     return homework
+
+def create_homework_file(
+    db: Session,
+    file_uuid: str,
+    homework_id: int,
+    original_filename: str,
+    mime_type: str,
+    size_bytes: int,
+    uploaded_by_teacher_id: int,
+    uploaded_at: float
+):
+    """Create a file upload for homework as a teacher for their class."""
+    # convert to datetime in API endpoint using datetime.now(timezone.utc)
+    
+    homework_file = HomeworkFile(
+        file_uuid=file_uuid,
+        homework_id=homework_id,
+        original_filename=original_filename,
+        mime_type=mime_type,
+        size_bytes=size_bytes,
+        uploaded_by_teacher_id=uploaded_by_teacher_id,
+        uploaded_at=uploaded_at
+    )
+
+    db.add(homework_file)
+    db.commit()
+    # No need to "db.refresh(homework_file)" as DB does not generate any fields
+
+    return homework_file
