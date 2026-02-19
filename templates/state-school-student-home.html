@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Home - HomeworkHungry</title>
+        <link href="/static/img/favicon.ico" rel="icon">
+        <link href="/static/css/main.css" rel="stylesheet">
+        <link href="/static/css/main-home.css" rel="stylesheet">
+        <link href="/static/css/state-school-student-home.css" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap" rel="stylesheet">
+        <script src="/static/js/state-school-student-home.js" defer></script>
+    </head>
+    <body>
+        <div class="header-container">
+            <div class="header-title">
+                <a href="/home">
+                    <img src="/static/img/HomeworkHungry.png" alt="Website logo" draggable="false" style="height: 50px; margin-right: 10px;">
+                </a>
+                <h1 class="bubble-text">HomeworkHungry</h1>
+            </div>
+            <div class="header-user">
+                <a class="profile-emoji-button" href="/profile"><span class="user-icon">👤</span></a>
+                <span class="first-name">{{ first_name }}</span>
+                <form method="POST" action="/logout">
+                    <button type="submit" class="logout-button">Log out</button>
+                </form>
+            </div>
+        </div>
+        <div class="student-homework-panel">
+            <h1>Homeworks</h1>
+            <div class="tabs">
+                <button id="upcoming-tab" class="tab active">Upcoming</button>
+                <button id="past-tab" class="tab">Past</button>
+                <button id="overdue-tab" class="tab">Overdue</button>
+            </div>
+            <!-- JS will populate homeworks -->
+            <div class="homeworks"></div>
+        </div>
+    </body>
+</html>
