@@ -200,11 +200,20 @@ def authenticated_home_page(
             }
         )
     
+    elif current_user_role == "state_school_student":
+        response = templates.TemplateResponse(
+            name="state-school-student-home.html",
+            request=request,
+            context={
+                "first_name": current_user.first_name
+            }
+        ) 
+
     else:
         # Used JSONResponse as headers cannot be set when returning a dictionary alone (internal server error)
         response = JSONResponse({
             "message": f"Welcome, {current_user.email}",
-            "role": current_user_role
+            "role": current_user_role,
         })
 
     # Set no-cache headers to prevent caching of the home page
@@ -580,6 +589,9 @@ def get_all_homeworks(
         # Retrieve class record of class that created this homework
         corresponding_class = get_corresponding_class_for_homework(db, homework_id=homework_record.homework_id)
         
+        current_date = date.today()
+        days_remaining = (homework_record.due_date - current_date).days
+
         if current_user_role in ["state_school_student", "home_schooled_student"]:
             homework_submissions = get_student_submissions_for_homework(db, student_id=current_user_id, homework_id=homework_record.homework_id)
 
@@ -606,6 +618,7 @@ def get_all_homeworks(
                     # description=homework_record.description,
                     set_date=homework_record.set_date,
                     due_date=homework_record.due_date,
+                    days_remaining=days_remaining,
                     submitted=submitted
                 )
             )
@@ -629,6 +642,7 @@ def get_all_homeworks(
                     # description=homework_record.description,
                     set_date=homework_record.set_date,
                     due_date=homework_record.due_date,
+                    days_remaining=days_remaining
                 )
             ) 
     

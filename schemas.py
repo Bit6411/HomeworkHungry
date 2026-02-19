@@ -129,6 +129,7 @@ class TeacherHomeworkSummaryOut(ORMResponseSchema):
     title: str
     set_date: date
     due_date: date
+    days_remaining: int
 
 class StudentHomeworkSummaryOut(ORMResponseSchema):
     """Response schema that displays a list of homeworks summarised for students."""
@@ -139,6 +140,7 @@ class StudentHomeworkSummaryOut(ORMResponseSchema):
     title: str
     set_date: date
     due_date: date
+    days_remaining: int
     submitted: bool
 
 # No HomeworkFileCreate request schema needed.
