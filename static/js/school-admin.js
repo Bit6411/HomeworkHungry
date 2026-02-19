@@ -666,5 +666,5 @@ pageNextButton.addEventListener("click", function() {
     }
 });
 
-// Trigger clicking the "Classes tab" on page load
+// Trigger clicking the "Classes" tab on page load
 tabs[0].click();
