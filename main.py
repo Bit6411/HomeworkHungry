@@ -174,35 +174,37 @@ def authenticated_home_page(
     if not payload:
         return RedirectResponse("/login", status_code=302)
 
-    user_id = payload.get("sub")
-    user = get_user_by_id(db, user_id)
+    current_user_id = payload.get("sub")
+    current_user = get_user_by_id(db, current_user_id)
+    current_user_role = get_role_name(db, current_user.role_id)
+    
     # In future prototypes, HTML templates will be returned instead of JSON depending on role
     
-    if get_role_name(db, user.role_id) == "website_administrator":
+    if current_user_role == "website_administrator":
         pending_school_admins = get_pending_school_admins(db)
         response = templates.TemplateResponse(
             name="website-admin-home.html", 
             request=request,
             context={
-                "first_name": user.first_name,
+                "first_name": current_user.first_name,
                 "pending_school_admins": pending_school_admins
             }
         )
     
-    elif get_role_name(db, user.role_id) == "school_administrator":
+    elif current_user_role == "school_administrator":
         response = templates.TemplateResponse(
             name="school-admin-home.html",
             request=request,
             context={
-                "first_name": user.first_name
+                "first_name": current_user.first_name
             }
         )
     
     else:
         # Used JSONResponse as headers cannot be set when returning a dictionary alone (internal server error)
         response = JSONResponse({
-            "message": f"Welcome, {user.email}",
-            "role": get_role_name(db, user.role_id)
+            "message": f"Welcome, {current_user.email}",
+            "role": current_user_role
         })
 
     # Set no-cache headers to prevent caching of the home page
@@ -535,15 +537,15 @@ def get_all_homeworks(
     
     current_user_id = payload.get("sub")
     current_user = get_user_by_id(db, current_user_id)
-    current_user_role_name = get_role_name(db, current_user.role_id)
+    current_user_role = get_role_name(db, current_user.role_id)
 
-    if current_user_role_name not in ["state_school_teacher", "tutor", "state_school_student", "home_schooled_student"]:
+    if current_user_role not in ["state_school_teacher", "tutor", "state_school_student", "home_schooled_student"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not a teacher, tutor or student"
         )
     
-    if current_user_role_name in ["state_school_teacher", "tutor"]:
+    if current_user_role in ["state_school_teacher", "tutor"]:
         # Allow request for teachers if due_state is either "upcoming" or "past"
         if due_state == "overdue":
             raise HTTPException(
@@ -558,7 +560,7 @@ def get_all_homeworks(
             )
 
         homework_records = get_homeworks_for_teacher(db, teacher_id=current_user_id, due_state=due_state)
-    elif current_user_role_name in ["state_school_student", "home_schooled_student"]:
+    elif current_user_role in ["state_school_student", "home_schooled_student"]:
         # Allow request for teachers if due_state is either "upcoming", "past", or "overdue"
         
         if due_state not in ["upcoming", "past", "overdue"]:
@@ -578,7 +580,7 @@ def get_all_homeworks(
         # Retrieve class record of class that created this homework
         corresponding_class = get_corresponding_class_for_homework(db, homework_id=homework_record.homework_id)
         
-        if current_user_role_name in ["state_school_student", "home_schooled_student"]:
+        if current_user_role in ["state_school_student", "home_schooled_student"]:
             homework_submissions = get_student_submissions_for_homework(db, student_id=current_user_id, homework_id=homework_record.homework_id)
 
             if homework_submissions:
@@ -608,7 +610,7 @@ def get_all_homeworks(
                 )
             )
         
-        elif current_user_role_name in ["state_school_teacher", "tutor"]:
+        elif current_user_role in ["state_school_teacher", "tutor"]:
             homeworks.append(
                 TeacherHomeworkSummaryOut(
                     homework_id=homework_record.homework_id,
