@@ -100,3 +100,14 @@ class HomeworkFile(Base):
     size_bytes = Column(BigInteger, nullable=False)
     uploaded_by_teacher_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
     uploaded_at = Column(Double, nullable=False)
+
+class HomeworkSubmission(Base):
+    __tablename__ = "homework_submissions"
+
+    submission_id = Column(Integer, primary_key=True)
+    homework_id = Column(Integer, ForeignKey("homeworks.homework_id"), nullable=False)
+    submitted_by_student_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    submitted_at = Column(Double, nullable=False)
+    submission_text = Column(String(3000), nullable=True)
+    status = Column(String(50), nullable=True)
+    feedback = Column(String(3000), nullable=True)

@@ -92,6 +92,13 @@ class UserSummary(ORMResponseSchema):
     first_name: str
     last_name: str
 
+class ClassSummary(ORMResponseSchema):
+    """Lightweight class fields returned with related resources (e.g., homework class details)."""
+
+    class_id: int
+    class_name: str
+    class_code: str
+
 class HomeworkCreate(StrictRequestSchema):
     """Request schema for teachers creating a homework."""
 
@@ -112,6 +119,27 @@ class HomeworkOut(ORMResponseSchema):
     description: str
     set_date: date
     due_date: date
+
+class TeacherHomeworkSummaryOut(ORMResponseSchema):
+    """Response schema that displays a list of homeworks summarised for teachers."""
+
+    homework_id: int
+    class_summary: ClassSummary
+    created_by: UserSummary
+    title: str
+    set_date: date
+    due_date: date
+
+class StudentHomeworkSummaryOut(ORMResponseSchema):
+    """Response schema that displays a list of homeworks summarised for students."""
+
+    homework_id: int
+    class_summary: ClassSummary
+    created_by: UserSummary
+    title: str
+    set_date: date
+    due_date: date
+    submitted: bool
 
 # No HomeworkFileCreate request schema needed.
 

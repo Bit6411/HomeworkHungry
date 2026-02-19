@@ -13,7 +13,8 @@ from models import (
     ClassStudent, 
     ClassTeacher, 
     Homework,
-    HomeworkFile
+    HomeworkFile,
+    HomeworkSubmission
 )
 
 def get_user_by_id(db: Session, user_id: int):
@@ -74,8 +75,19 @@ def teacher_in_class(db: Session, user_id: int, class_id: int):
         return True
     return False
 
+def student_in_class(db: Session, user_id: int, class_id: int):
+    """Check if a student is in a class."""
+
+    exists = db.query(ClassStudent).filter(
+        (ClassStudent.student_id == user_id) & (ClassStudent.class_id == class_id)
+    ).first()
+
+    if exists:
+        return True
+    return False
+
 def teacher_set_homework(db: Session, user_id: int, homework_id: int):
-    """Check if a teacher set a specified homwork."""
+    """Check if a teacher set a specified homework."""
 
     exists = db.query(Homework).filter(
         (Homework.homework_id == homework_id) & (Homework.created_by_id == user_id)
@@ -97,10 +109,79 @@ def get_class_by_class_code_and_school_id(db: Session, class_code: str, school_i
         (Class.class_code == class_code) & (Class.school_id == school_id)
     ).first()
 
-def get_corresponding_class_id_for_homework(db: Session, homework_id: int):
-    """Get the class_id that a homework was created for."""
+def get_corresponding_class_for_homework(db: Session, homework_id: int):
+    """Get the class record that a homework was created for."""
 
-    return db.query(Homework).filter(Homework.homework_id == homework_id).first().class_id
+    return (
+        db.query(Class)
+        .join(Homework, Homework.class_id == Class.class_id)
+        .filter(Homework.homework_id == homework_id)
+        .first()
+    )
+
+def get_homeworks_for_teacher(db: Session, teacher_id: int, due_state: str):
+    """Get homeworks a specific teacher created, filtered by when the homeworks are due."""
+
+    # Ordered by latest due date first, given homeworks with the due state. If due dates collide, sort by more recently created (using its homework_id)
+    if due_state == "upcoming":
+        homework_matches_due_state = date.today() <= Homework.due_date
+    elif due_state == "past":
+        homework_matches_due_state = date.today() > Homework.due_date
+    
+    return (
+        db.query(Homework)
+        .join(ClassTeacher, ClassTeacher.class_id == Homework.class_id)
+        .filter(
+            (ClassTeacher.teacher_id == teacher_id) &
+            (homework_matches_due_state)
+        )
+        .order_by(Homework.due_date.desc(), Homework.homework_id.desc())
+        .all()
+    )
+
+def get_homeworks_for_student(db: Session, student_id: int, due_state: str):
+    """Get homeworks a specific student has access to, filtered by when the homworks are due."""
+
+    # Ordered by latest due date first, given homeworks with the due state. If due dates collide, sort by more recently created (using its homework_id)
+    if due_state == "upcoming":
+        homework_matches_due_state = date.today() <= Homework.due_date
+    elif due_state == "past":
+        homework_matches_due_state = date.today() > Homework.due_date
+    # Cannot get "overdue" working, leaving it out for now
+    # elif due_state == "overdue":
+    #     homework_matches_due_state = (date.today() > Homework.due_date) & (HomeworkSubmission.submitted_by_student_id != student_id)
+    
+    return (
+        db.query(Homework)
+        .join(ClassStudent, ClassStudent.class_id == Homework.class_id)
+        .filter(
+            (ClassStudent.student_id == student_id) &
+            (homework_matches_due_state)
+        )
+        .order_by(Homework.due_date.desc(), Homework.homework_id.desc())
+        .all()
+    )
+
+def get_student_submissions_for_homework(db: Session, student_id: int, homework_id: int):
+    """Get all NON-FILE homework submissions a specific student has made for a specific homework."""
+
+    return (
+        db.query(HomeworkSubmission)
+        .filter(
+            (HomeworkSubmission.submitted_by_student_id == student_id) &
+            (HomeworkSubmission.homework_id == homework_id)
+        )
+        .all()
+    )
+
+def get_homework_file_by_file_uuid_and_homework_id(db: Session, file_uuid: str, homework_id: int):
+    """Get homework file teacher uploaded with homework by UUID for a specific class."""
+
+    return (
+        db.query(HomeworkFile)
+        .filter((HomeworkFile.file_uuid == file_uuid) & (HomeworkFile.homework_id == homework_id))
+        .first()
+    )
 
 def get_pending_school_admins(db: Session):
     """Get all pending school administrators."""
@@ -399,7 +480,6 @@ def create_homework_file(
     uploaded_at: float
 ):
     """Create a file upload for homework as a teacher for their class."""
-    # convert to datetime in API endpoint using datetime.now(timezone.utc)
     
     homework_file = HomeworkFile(
         file_uuid=file_uuid,

@@ -6,7 +6,7 @@ from datetime import date, datetime, timezone
 import uvicorn
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, Cookie, Query, Depends, status, HTTPException, Form, Body, UploadFile, File
-from fastapi.responses import RedirectResponse, JSONResponse
+from fastapi.responses import RedirectResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
@@ -28,12 +28,17 @@ from crud import (
     get_user_by_email, 
     get_role_name,
     get_class_by_class_code_and_school_id,
-    get_corresponding_class_id_for_homework,
+    get_corresponding_class_for_homework,
+    get_homeworks_for_teacher,
+    get_homeworks_for_student,
+    get_student_submissions_for_homework,
+    get_homework_file_by_file_uuid_and_homework_id,
     get_pending_school_admins,
     role_name_exists,
     class_exists,
     homework_exists,
     teacher_in_class,
+    student_in_class,
     teacher_set_homework,
     set_active,
     search_classes,
@@ -52,8 +57,11 @@ from schemas import (
     SchoolAdminUserCreate,
     SchoolAdminUserOut,
     UserSummary,
+    ClassSummary,
     HomeworkCreate,
     HomeworkOut,
+    TeacherHomeworkSummaryOut,
+    StudentHomeworkSummaryOut,
     HomeworkFileOut
 )
 
@@ -507,6 +515,123 @@ def create_account_endpoint(
         active=True
     )
 
+@app.get("/homeworks", response_model=list[StudentHomeworkSummaryOut] | list[TeacherHomeworkSummaryOut])
+def get_all_homeworks(
+    due_state: str = Query(...),
+    db: Session = Depends(get_db), 
+    access_token: str | None = Cookie(None)
+):
+    """API endpoint to retrieve all homeworks a teacher or student has access to."""
+    
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is not logged in:
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You are not logged in"
+        ) 
+    
+    current_user_id = payload.get("sub")
+    current_user = get_user_by_id(db, current_user_id)
+    current_user_role_name = get_role_name(db, current_user.role_id)
+
+    if current_user_role_name not in ["state_school_teacher", "tutor", "state_school_student", "home_schooled_student"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a teacher, tutor or student"
+        )
+    
+    if current_user_role_name in ["state_school_teacher", "tutor"]:
+        # Allow request for teachers if due_state is either "upcoming" or "past"
+        if due_state == "overdue":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Teachers and tutors cannot filter homeworks by overdue"
+            )
+        
+        if due_state not in ["upcoming", "past"]:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="An invalid due_state has been supplied"
+            )
+
+        homework_records = get_homeworks_for_teacher(db, teacher_id=current_user_id, due_state=due_state)
+    elif current_user_role_name in ["state_school_student", "home_schooled_student"]:
+        # Allow request for teachers if due_state is either "upcoming", "past", or "overdue"
+        
+        if due_state not in ["upcoming", "past", "overdue"]:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="An invalid due_state has been supplied"
+            )
+        
+        homework_records = get_homeworks_for_student(db, student_id=current_user_id, due_state=due_state)
+
+    homeworks = []
+
+    for homework_record in homework_records:
+        # Retrieve user record of teacher that set this homework
+        teacher = get_user_by_id(db, homework_record.created_by_id)
+
+        # Retrieve class record of class that created this homework
+        corresponding_class = get_corresponding_class_for_homework(db, homework_id=homework_record.homework_id)
+        
+        if current_user_role_name in ["state_school_student", "home_schooled_student"]:
+            homework_submissions = get_student_submissions_for_homework(db, student_id=current_user_id, homework_id=homework_record.homework_id)
+
+            if homework_submissions:
+                submitted = True
+            else:
+                submitted = False
+
+            homeworks.append(
+                StudentHomeworkSummaryOut(
+                    homework_id=homework_record.homework_id,
+                    class_summary=ClassSummary(
+                        class_id=homework_record.class_id,
+                        class_name=corresponding_class.class_name,
+                        class_code=corresponding_class.class_code
+                    ),
+                    created_by=UserSummary(
+                        user_id=teacher.user_id,
+                        first_name=teacher.first_name,
+                        last_name=teacher.last_name
+                    ),
+                    title=homework_record.title,
+                    # DO NOT include description in summary, should be shown when accessing specific homework
+                    # description=homework_record.description,
+                    set_date=homework_record.set_date,
+                    due_date=homework_record.due_date,
+                    submitted=submitted
+                )
+            )
+        
+        elif current_user_role_name in ["state_school_teacher", "tutor"]:
+            homeworks.append(
+                TeacherHomeworkSummaryOut(
+                    homework_id=homework_record.homework_id,
+                    class_summary=ClassSummary(
+                        class_id=homework_record.class_id,
+                        class_name=corresponding_class.class_name,
+                        class_code=corresponding_class.class_code
+                    ),
+                    created_by=UserSummary(
+                        user_id=teacher.user_id,
+                        first_name=teacher.first_name,
+                        last_name=teacher.last_name
+                    ),
+                    title=homework_record.title,
+                    # DO NOT include description in summary, should be shown when accessing specific homework
+                    # description=homework_record.description,
+                    set_date=homework_record.set_date,
+                    due_date=homework_record.due_date,
+                )
+            ) 
+    
+    return homeworks
+
 @app.post("/homeworks", status_code=status.HTTP_201_CREATED, response_model=HomeworkOut)
 def create_homework_endpoint(
     homework_in: HomeworkCreate,
@@ -581,6 +706,74 @@ def create_homework_endpoint(
         due_date=homework.due_date
     )
 
+@app.get("/homeworks/{homework_id}/files/{file_uuid}")
+def get_homework_file(
+    homework_id: int,
+    file_uuid: str,
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None)
+):
+    """API endpoint to return preview of uploaded files for a homework from teacher or tutor."""
+    
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is not logged in:
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You are not logged in"
+        ) 
+
+    current_user_id = payload.get("sub")
+    current_user = get_user_by_id(db, current_user_id)
+    current_user_role = get_role_name(db, current_user.role_id)
+
+    if current_user_role not in ["state_school_teacher", "tutor", "state_school_student", "home_schooled_student"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a teacher, tutor or student"
+        )
+
+    if not homework_exists(db, homework_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The specified homework does not exist"
+        )
+    
+    corresponding_class_id = get_corresponding_class_for_homework(db, homework_id=homework_id).class_id
+
+    if current_user_role in ["state_school_teacher", "tutor"]:
+        if not teacher_set_homework(db, user_id=current_user_id, homework_id=homework_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have access to this homework"
+            )
+        
+    elif current_user_role in ["state_school_student", "home_schooled_student"]:
+        if not student_in_class(db, user_id=current_user_id, class_id=corresponding_class_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have access to this homework"
+            )
+
+    file = get_homework_file_by_file_uuid_and_homework_id(db, file_uuid=file_uuid, homework_id=homework_id)    
+    
+    if not file:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The specified file does not exist"
+        )
+    
+    # Return file with original filename instead of UUID as a preview in browser
+    return FileResponse(
+        path=f"{UPLOAD_DIR}/{file_uuid}",
+        media_type=file.mime_type,
+        headers={
+            "Content-Disposition": f"inline; filename={file.original_filename}"
+        }
+    )
+
 @app.post("/homeworks/{homework_id}/files", status_code=status.HTTP_201_CREATED, response_model=list[HomeworkFileOut])
 def upload_homework_file(
     homework_id: int,
@@ -615,7 +808,7 @@ def upload_homework_file(
             detail="The specified homework does not exist"
         )
 
-    corresponding_class_id = get_corresponding_class_id_for_homework(db, homework_id)
+    corresponding_class_id = get_corresponding_class_for_homework(db, homework_id=homework_id).class_id
 
     if not teacher_in_class(db, user_id=current_user_id, class_id=corresponding_class_id):
         raise HTTPException(
