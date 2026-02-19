@@ -120,8 +120,8 @@ class HomeworkOut(ORMResponseSchema):
     set_date: date
     due_date: date
 
-class TeacherHomeworkSummaryOut(ORMResponseSchema):
-    """Response schema that displays a list of homeworks summarised for teachers."""
+class HomeworkSummaryOut(ORMResponseSchema):
+    """Base response schema containing fundamental summarised homework data."""
 
     homework_id: int
     class_summary: ClassSummary
@@ -131,16 +131,14 @@ class TeacherHomeworkSummaryOut(ORMResponseSchema):
     due_date: date
     days_remaining: int
 
-class StudentHomeworkSummaryOut(ORMResponseSchema):
-    """Response schema that displays a list of homeworks summarised for students."""
+class TeacherHomeworkSummaryOut(HomeworkSummaryOut):
+    """Response schema inherited from HomeworkSummaryOut that displays a list of homeworks summarised for teachers."""
 
-    homework_id: int
-    class_summary: ClassSummary
-    created_by: UserSummary
-    title: str
-    set_date: date
-    due_date: date
-    days_remaining: int
+    pass
+
+class StudentHomeworkSummaryOut(HomeworkSummaryOut):
+    """Response schema inherited from HomeworkSummaryOut that displays a list of homeworks summarised for students."""
+
     submitted: bool
 
 # No HomeworkFileCreate request schema needed.
