@@ -111,3 +111,15 @@ class HomeworkSubmission(Base):
     submission_text = Column(String(3000), nullable=True)
     status = Column(String(50), nullable=True)
     feedback = Column(String(3000), nullable=True)
+
+class HomeworkSubmissionFile(Base):
+    __tablename__ = "homework_submission_files"
+
+    file_uuid = Column(CHAR(36), primary_key=True)
+    submission_id = Column(Integer, ForeignKey("homework_submissions.submission_id"), nullable=False)
+    original_filename = Column(String(255), nullable=False)
+    mime_type = Column(String(255), nullable=False)
+    size_bytes = Column(BigInteger, nullable=False)
+    uploaded_by_student_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    uploaded_at = Column(Double, nullable=False)
+

@@ -1,0 +1,122 @@
+.homework-container {
+    text-align: center;
+}
+
+.date-container {
+    display: flex;
+    justify-content: center;
+}
+
+#set-date, #due-date {
+    border-radius: 2px;
+    margin-right: 5px;
+    padding-left: 5px;
+    padding-right: 5px;
+    color: white;
+}
+
+#set-date {
+    background-color: rgb(2, 162, 2); /* faint green */
+}
+
+#due-date {
+    background-color: rgb(240, 53, 53); /* faint red */
+}
+
+#submit-homework-button {
+    display: inline-flex; /* allows for vertical alignment regardless of font size difference */
+    align-items: center; /* aligns flex container vertically */
+    justify-content: center; /* aligns flex container horizontally */
+    gap: 5px;
+    height: 40px;
+    width: 150px;
+    font-size: 15px;
+    border-radius: 4px;
+    /* border: none; */
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    background-color: rgb(2, 162, 2); /* faint green */
+    color: white;
+}
+
+#submit-homework-button:hover {
+    background-color: rgb(1, 135, 1); /* darker greeen */
+}
+
+.modal-form {
+    text-align: center;
+}
+
+dialog {
+    border: none;
+    border-radius: 6px;
+    padding: 20px;
+    width: 400px;
+}
+
+dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+.modal-heading {
+    text-align: center;
+}
+
+textarea {
+    width: 100%;
+    resize: none; /* stop user from dragging corner while JS resizes automatically */
+    overflow: hidden; /* hides scrollbar while textarea expands */
+}
+
+.file-submission-container {
+    margin-bottom: 10px;
+}
+
+.file-list {
+    list-style: none;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+button[data-close] {
+    height: 40px;
+    width: 150px;
+    gap: 5px;
+    font-size: 15px;
+    opacity: 0.9;
+    border-radius: 4px;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: opacity, 0.3s;
+    background-color: #d9534f;
+    color: white;
+}
+
+button[data-close]:hover {
+    background-color: #ff0800;
+    text-decoration: underline;
+}
+
+.submit-homework-button {
+    display: inline-flex; /* allows for vertical alignment regardless of font size difference */
+    align-items: center; /* aligns flex container vertically */
+    justify-content: center; /* aligns flex container horizontally */
+    gap: 5px;
+    height: 40px;
+    width: 150px;
+    font-size: 15px;
+    border-radius: 4px;
+    /* border: none; */
+    cursor: pointer;
+    background-color: rgb(2, 162, 2); /* faint green */
+    color: white;
+    border: 1.5px solid transparent; /* both create class and create account button dimensions matched */
+}
+
+.submit-homework-button:hover {
+    background-color: rgb(1, 135, 1); /* darker greeen */
+}

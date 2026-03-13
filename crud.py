@@ -14,7 +14,8 @@ from models import (
     ClassTeacher, 
     Homework,
     HomeworkFile,
-    HomeworkSubmission
+    HomeworkSubmission,
+    HomeworkSubmissionFile
 )
 
 def get_user_by_id(db: Session, user_id: int):
@@ -33,9 +34,14 @@ def get_role_name(db: Session, role_id: int):
     return db.query(Role).filter(Role.role_id == role_id).first().role
 
 def get_role_id(db: Session, role_name: str):
-    """Get corresponding role id for any role name"""
+    """Get corresponding role id for any role name."""
     
     return db.query(Role).filter(Role.role == role_name).first().role_id
+
+def get_homework_by_id(db: Session, homework_id: int):
+    """Get corresponding homework record using homework_id."""
+
+    return db.query(Homework).filter(Homework.homework_id == homework_id).first()
 
 def role_name_exists(db: Session, role_name: str):
     """Check if a role name exists."""
@@ -159,6 +165,18 @@ def get_homeworks_for_student(db: Session, student_id: int, due_state: str):
             (homework_matches_due_state)
         )
         .order_by(Homework.due_date.desc(), Homework.homework_id.desc())
+        .all()
+    )
+
+def get_teacher_file_attachments_for_homework(db: Session, teacher_id: int, homework_id: int):
+    """Get all file uploads a specific teacher made for a spcefiic homework."""
+
+    return (
+        db.query(HomeworkFile)
+        .filter(
+            (HomeworkFile.uploaded_by_teacher_id == teacher_id) &
+            (HomeworkFile.homework_id == homework_id)
+        )
         .all()
     )
 
@@ -496,3 +514,54 @@ def create_homework_file(
     # No need to "db.refresh(homework_file)" as DB does not generate any fields
 
     return homework_file
+
+def create_homework_submission(
+    db: Session,
+    homework_id: int,
+    submitted_by_student_id: int,
+    submitted_at: float,
+    submission_text: str,
+):
+    """Create a base homework submission as a student for a specific homework."""
+
+    homework_submission = HomeworkSubmission(
+        homework_id=homework_id,
+        submitted_by_student_id=submitted_by_student_id,
+        submitted_at=submitted_at,
+        submission_text=submission_text,
+        # status and feedback will be NULL as not specified
+    )
+
+    db.add(homework_submission)
+    db.commit()
+    db.refresh(homework_submission)
+
+    return homework_submission
+
+def create_homework_submission_file(
+	db: Session,
+    file_uuid: str,
+    submission_id: str,
+    original_filename: str,
+    mime_type: str,
+    size_bytes: int,
+    uploaded_by_student_id: int,
+    uploaded_at: float
+):
+	"""Create a homework submission file related to a homework submission for a specific homework."""
+    
+	homework_submission_file = HomeworkSubmissionFile(
+        file_uuid=file_uuid,
+        submission_id=submission_id,
+        original_filename=original_filename,
+        mime_type=mime_type,
+        size_bytes=size_bytes,
+        uploaded_by_student_id=uploaded_by_student_id,
+        uploaded_at=uploaded_at
+	)
+    
+	db.add(homework_submission_file)
+	db.commit()
+	db.refresh(homework_submission_file)
+
+	return homework_submission_file

@@ -27,10 +27,12 @@ from crud import (
     get_user_by_id, 
     get_user_by_email, 
     get_role_name,
+    get_homework_by_id,
     get_class_by_class_code_and_school_id,
     get_corresponding_class_for_homework,
     get_homeworks_for_teacher,
     get_homeworks_for_student,
+    get_teacher_file_attachments_for_homework,
     get_student_submissions_for_homework,
     get_homework_file_by_file_uuid_and_homework_id,
     get_pending_school_admins,
@@ -46,7 +48,9 @@ from crud import (
     create_class,
     create_account,
     create_homework,
-    create_homework_file
+    create_homework_file,
+    create_homework_submission,
+    create_homework_submission_file
 )
 
 from schemas import (
@@ -58,11 +62,14 @@ from schemas import (
     SchoolAdminUserOut,
     UserSummary,
     ClassSummary,
+    FileSummary,
     HomeworkCreate,
     HomeworkOut,
     TeacherHomeworkSummaryOut,
     StudentHomeworkSummaryOut,
-    HomeworkFileOut
+    StudentHomeworkDetailOut,
+    HomeworkFileOut,
+    HomeworkSubmissionOut
 )
 
 UPLOAD_DIR = "uploads"
@@ -722,6 +729,175 @@ def create_homework_endpoint(
         due_date=homework.due_date
     )
 
+@app.get("/homeworks/{homework_id}", response_model=StudentHomeworkDetailOut)
+def get_homework_details(
+    homework_id: int,
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None)
+):
+    """API endpoint to retrieve details about a specific homework for both teachers and students."""
+
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is not logged in:
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You are not logged in"
+        ) 
+
+    current_user_id = payload.get("sub")
+    current_user = get_user_by_id(db, current_user_id)
+    current_user_role = get_role_name(db, current_user.role_id)
+
+    if current_user_role not in ["state_school_teacher", "tutor", "state_school_student", "home_schooled_student"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a teacher, tutor or student"
+        )
+    
+    if not homework_exists(db, homework_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The specified homework does not exist"
+        )
+    
+    corresponding_class = get_corresponding_class_for_homework(db, homework_id=homework_id)
+    corresponding_class_id = corresponding_class.class_id
+    corresponding_homework = get_homework_by_id(db, homework_id=homework_id)
+    teacher = get_user_by_id(db, user_id=corresponding_homework.created_by_id)
+
+    if current_user_role in ["state_school_teacher", "tutor"]:
+        if not teacher_set_homework(db, user_id=current_user_id, homework_id=homework_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have access to this homework"
+            )
+        
+    elif current_user_role in ["state_school_student", "home_schooled_student"]:
+        if not student_in_class(db, user_id=current_user_id, class_id=corresponding_class_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have access to this homework"
+            )
+
+    teacher_attachment_summaries = []
+    teacher_attachment_records = get_teacher_file_attachments_for_homework(db, teacher_id=teacher.user_id, homework_id=homework_id)
+
+    for teacher_attachment_record in teacher_attachment_records:
+        # Get user record of teacher that uploaded attachment
+        teacher_attachment_record_user = get_user_by_id(db, user_id=teacher_attachment_record.uploaded_by_teacher_id)
+        
+        teacher_attachment_summaries.append(
+            FileSummary(
+                file_uuid=teacher_attachment_record.file_uuid,
+                original_filename=teacher_attachment_record.original_filename,
+                mime_type=teacher_attachment_record.mime_type,
+                size_bytes=teacher_attachment_record.size_bytes,
+                uploaded_by=UserSummary(
+                    user_id=teacher_attachment_record_user.user_id,
+                    first_name=teacher_attachment_record_user.first_name,
+                    last_name=teacher_attachment_record_user.last_name
+                ),
+                uploaded_at=teacher_attachment_record.uploaded_at
+            )
+        )
+
+    current_date = date.today()
+    days_remaining = (corresponding_homework.due_date - current_date).days
+
+    if current_user_role in ["state_school_student", "home_schooled_student"]:
+        return StudentHomeworkDetailOut(
+            homework_id=homework_id,
+            class_summary=ClassSummary(
+                class_id=corresponding_class_id,
+                class_name=corresponding_class.class_name,
+                class_code=corresponding_class.class_code
+            ),
+            created_by=UserSummary(
+                user_id=corresponding_homework.created_by_id,
+                first_name=teacher.first_name,
+                last_name=teacher.last_name
+            ),
+            title=corresponding_homework.title,
+            description=corresponding_homework.description,
+            set_date=corresponding_homework.set_date,
+            due_date=corresponding_homework.due_date,
+            days_remaining=days_remaining,
+            teacher_attachments=teacher_attachment_summaries
+        )
+    
+    # Need to handle response for ["state_school_teacher", "tutor"] later
+
+@app.get("/homeworks/{homework_id}/view")
+def render_homework_details(
+    request: Request,
+    homework_id: int,
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None)
+):
+    """Endpoint to render homework details for teachers and students."""
+
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is not logged in:
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You are not logged in"
+        ) 
+
+    current_user_id = payload.get("sub")
+    current_user = get_user_by_id(db, current_user_id)
+    current_user_role = get_role_name(db, current_user.role_id)
+
+    if current_user_role not in ["state_school_teacher", "tutor", "state_school_student", "home_schooled_student"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a teacher, tutor or student"
+        )
+    
+    if not homework_exists(db, homework_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The specified homework does not exist"
+        )
+    
+    corresponding_class = get_corresponding_class_for_homework(db, homework_id=homework_id)
+    corresponding_class_id = corresponding_class.class_id
+    corresponding_homework = get_homework_by_id(db, homework_id=homework_id)
+    # To be used 
+    teacher = get_user_by_id(db, user_id=corresponding_homework.created_by_id)
+
+    if current_user_role in ["state_school_teacher", "tutor"]:
+        if not teacher_set_homework(db, user_id=current_user_id, homework_id=homework_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have access to this homework"
+            )
+        else:
+            # TODO: Should have a teacher-homework.html template response once created
+            pass
+        
+    elif current_user_role in ["state_school_student", "home_schooled_student"]:
+        if not student_in_class(db, user_id=current_user_id, class_id=corresponding_class_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have access to this homework"
+            )
+        else:
+            response = templates.TemplateResponse(
+                name="student-homework.html",
+                context={
+                    "first_name": current_user.first_name,
+                    "homework_title": corresponding_homework.title
+                },
+                request=request
+            )
+    return response
+
 @app.get("/homeworks/{homework_id}/files/{file_uuid}")
 def get_homework_file(
     homework_id: int,
@@ -880,6 +1056,126 @@ def upload_homework_file(
         )
 
     return uploaded
+
+@app.post("/homeworks/{homework_id}/submissions", status_code=status.HTTP_201_CREATED, response_model=HomeworkSubmissionOut)
+def submit_homework(
+    homework_id: int,
+    submission_text: str | None = Form(None),
+    files: list[UploadFile] = File(default=[]),
+    db: Session = Depends(get_db),
+    access_token: str | None = Cookie(None)    
+):
+    """API endpoint for students to submit homework."""
+
+    # Check if JWT token is valid. If valid, return the decoded JWT dictionary
+    payload = verify_access_token(access_token)
+
+    # If user is not logged in:
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You are not logged in"
+        ) 
+
+    current_user_id = payload.get("sub")
+    current_user = get_user_by_id(db, current_user_id)
+
+    if get_role_name(db, current_user.role_id) not in ["state_school_student", "home_schooled_student"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a student"
+        )
+    
+    if not homework_exists(db, homework_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The specified homework does not exist"
+        )
+    
+    corresponding_class_id = get_corresponding_class_for_homework(db, homework_id=homework_id).class_id
+
+    if not student_in_class(db, user_id=current_user_id, class_id=corresponding_class_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this homework"
+        )
+    
+    # If submission_text is not empty
+    if submission_text:
+        # Remove preceding and trailing whitespace
+        submission_text = submission_text.strip()
+
+        # If submission_text is just whitespace originally
+        if submission_text == "":
+            submission_text = None
+    else:
+        submission_text = None
+
+    # Submission must have non-empty text or at least one file attached.
+    if submission_text is None and not files:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Submission must include text or at least one file"
+        )
+
+    # Convert present datetime to float Unix timestamp
+    submitted_at = datetime.now(timezone.utc).timestamp()
+    
+    homework_submission = create_homework_submission(
+        db=db,
+        homework_id=homework_id,
+        submitted_by_student_id=current_user_id,
+        submitted_at=submitted_at,
+        submission_text=submission_text
+    )
+
+    uploaded_files = []
+
+    # If files have been uploaded
+    if files:
+        submission_id = homework_submission.submission_id
+
+        for file in files:
+            # uuid.uuid4() is a UUID object, so cast to str to match DB data type
+            file_uuid = str(uuid.uuid4())
+
+            # Store the uploaded file as a UUID in "uploads" folder
+            with open(f"{UPLOAD_DIR}/{file_uuid}", "wb") as f:
+                f.write(file.file.read())
+
+            homework_submission_file = create_homework_submission_file(
+                db=db,
+                file_uuid=file_uuid,
+                submission_id=submission_id,
+                original_filename=file.filename,
+                mime_type=file.content_type,
+                size_bytes=get_file_size(file),
+                uploaded_by_student_id=current_user_id,
+                uploaded_at=submitted_at
+            )
+
+            uploaded_files.append(
+                FileSummary(
+                    file_uuid=homework_submission_file.file_uuid,
+                    original_filename=homework_submission_file.original_filename,
+                    mime_type=homework_submission_file.mime_type,
+                    size_bytes=homework_submission_file.size_bytes,
+                    uploaded_by=UserSummary(
+                        user_id=current_user_id,
+                        first_name=current_user.first_name,
+                        last_name=current_user.last_name
+                    ),
+                    uploaded_at=homework_submission_file.uploaded_at
+                )
+            )
+
+    return HomeworkSubmissionOut(
+        submission_id=homework_submission.submission_id,
+        homework_id=homework_id,
+        submission_text=submission_text,
+        submitted_at=submitted_at,
+        files=uploaded_files
+    )
 
 @app.post("/logout") 
 def logout():

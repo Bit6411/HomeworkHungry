@@ -99,6 +99,16 @@ class ClassSummary(ORMResponseSchema):
     class_name: str
     class_code: str
 
+class FileSummary(ORMResponseSchema):
+    """Fields returned describing file uploads (e.g., teacher attachments, user file submissions)."""
+ 
+    file_uuid: str
+    original_filename: str
+    mime_type: str
+    size_bytes: int
+    uploaded_by: UserSummary
+    uploaded_at: float
+
 class HomeworkCreate(StrictRequestSchema):
     """Request schema for teachers creating a homework."""
 
@@ -141,6 +151,12 @@ class StudentHomeworkSummaryOut(HomeworkSummaryOut):
 
     submitted: bool
 
+# Need to create TeacherHomeworkDetailOut
+
+class StudentHomeworkDetailOut(HomeworkSummaryOut):
+    description: str
+    teacher_attachments: list[FileSummary]
+
 # No HomeworkFileCreate request schema needed.
 
 class HomeworkFileOut(ORMResponseSchema):
@@ -153,3 +169,14 @@ class HomeworkFileOut(ORMResponseSchema):
     size_bytes: int
     uploaded_by: UserSummary
     uploaded_at: float
+
+# No HomeworkSubmissionCreate request schema needed.
+
+class HomeworkSubmissionOut(ORMResponseSchema):
+    """Response schema for students submitting a homework."""
+
+    submission_id: int
+    homework_id: int
+    submission_text: str | None
+    submitted_at: float
+    files: list[FileSummary] = []
